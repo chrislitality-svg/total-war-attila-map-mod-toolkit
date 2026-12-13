@@ -26,10 +26,10 @@ All Under Heaven's East Asia map exceeds several limits of the vanilla ATTILA en
 ./build.sh   # needs i686-w64-mingw32-gcc
 ```
 
-Expected output (1.0.5E release, byte-identical reproducible build):
+Expected output (1.0.5E B07, byte-identical reproducible build):
 
 ```
-feb545a3914f12dcb8d2519764db64edffa0481d3cfcbf1c4f840be60817a09b  winmm.dll
+249bc0d999cf35c2cce1b85406c9a34cddd586760906f55b0ffbd4c2bf70f64d  winmm.dll
 ```
 
 `sites.h`, `battle_table.h`, `xt_table.h`, `xt_place.h` and `fwd.S` are generated from the mod's map build and are checked in as-is.
