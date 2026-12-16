@@ -1,4 +1,4 @@
-# Building auh_tick.dll / 編譯 auh_tick.dll
+# Building auh_tick.dll / 编译 auh_tick.dll
 
 ## Toolchain used for the shipped build
 

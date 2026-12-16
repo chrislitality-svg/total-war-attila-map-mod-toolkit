@@ -5,7 +5,7 @@ All notable changes to `total-war-attila-map-mod-toolkit` are documented in this
 ## [0.3.0] - 2026-12-16
 
 ### Added
-- **`tools/auh_tick/`**: source of `auh_tick.dll`, the engine patch of All Under Heaven 1.0.5E B12 (Steam Workshop, tick to play). The mod's own frontend Lua loads it from the Workshop folder with `package.loadlib`; it patches the running engine in memory with all other threads suspended, all-or-nothing over 57 checked sites. Includes the old-install cleanup helper (`migrate.c`), the relaunch fallback (`relaunch.c`), the shipped frontend Lua snippets (`lua/`) and a reproducible build (`BUILD.md`: SHA-256 `9c9f303f…4407f`).
+- **`tools/auh_tick/`**: source of `auh_tick.dll`, the engine patch of All Under Heaven 1.0.5E B12 (Steam Workshop, tick to play). The mod's own frontend Lua loads it from the Workshop folder with `package.loadlib`; it patches the running engine in memory with all other threads suspended, all-or-nothing over 55 patch sites and 41 check sites. Includes the old-install cleanup helper (`migrate.c`), the relaunch fallback (`relaunch.c`), the shipped frontend Lua snippets (`lua/`) and a reproducible build (`BUILD.md`: SHA-256 `9c9f303f…4407f`).
 
 ### Changed
 - `tools/winmm_proxy/README.md` now points to `tools/auh_tick` (the winmm.dll launcher-patch era ends with 1.0.5E B11).
