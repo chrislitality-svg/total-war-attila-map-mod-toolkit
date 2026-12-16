@@ -1,3 +1,5 @@
+> **Superseded / 已被取代**: from All Under Heaven 1.0.5E B12 the patch ships as [`tools/auh_tick`](../auh_tick) (loaded by the mod itself, no launcher patch). This folder documents the winmm.dll launcher-patch era (up to B11). / 自 1.0.5E B12 起改用 [`tools/auh_tick`](../auh_tick)（由模組自己載入，不需啟動補丁），本資料夾保留作為 B11 以前的紀錄。
+
 # winmm.dll proxy — 天下大同 Windows 啟動補丁源碼 / All Under Heaven Windows engine patch
 
 **繁體中文**
