@@ -164,6 +164,7 @@ largest single piece of code.
 | **Terrain pipeline v2** | Heights → derived layers → water → roads and rivers → forest, ground, snow and sea → one logic regeneration. Every step is deterministic: a pack goes in and a pack comes out. | [`out/codex_tasks/terrain_v2/`](out/codex_tasks/terrain_v2) |
 | **mapcheck** | Nine detectors (D1–D9) for map defects. Each one is calibrated on the untouched vanilla half of the same map. | [`tools/mapcheck/`](tools/mapcheck) |
 | **Coast and lake helpers** | Shorelines, curved lake tiles, alpha lakes, pack finishing. | [`tools/map11lib/`](tools/map11lib) |
+| **Engine patch (Windows)** | `auh_tick.dll`: in-memory patch for the wider map, loaded by the mod's own frontend Lua from the Steam Workshop folder (tick to play, from All Under Heaven 1.0.5E B12). Reproducible build. The older `winmm.dll` launcher-patch source is kept for history. | [`tools/auh_tick/`](tools/auh_tick), [`tools/winmm_proxy/`](tools/winmm_proxy) |
 
 <p align="center"><img src="docs/diagrams/pipeline.svg" alt="Pipeline overview: inputs, logic layer, terrain v2 slots, gates, release path" width="100%"></p>
 
