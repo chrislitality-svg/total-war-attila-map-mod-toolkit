@@ -19,5 +19,10 @@ All Under Heaven (天下大同) Toolkit — third-party notices
    Used as an external tool (tools/rpfm_mcp.py talks to a running RPFM server). pytools/hlp.py cross-checked its
    HLP layout against rpfm_extensions; no RPFM code is included.
 
-3. Total War: ATTILA is a trademark of The Creative Assembly / SEGA; the macOS version is by Feral Interactive.
+3. etwng — https://github.com/taw/etwng — MIT License, Copyright (c) Tomasz Wegrzanowski
+   twkit/ui/uic.py is an independent Python implementation of binary UI layout serialization for Total War: ATTILA
+   (versions 77..97) following the field order and version switches documented in etwng's ui/lib/ui_file.rb
+   (format research credits: taw, alpaca, Cpecific).
+
+4. Total War: ATTILA is a trademark of The Creative Assembly / SEGA; the macOS version is by Feral Interactive.
    This is an unofficial fan project, not affiliated with or endorsed by them. No game files are included.

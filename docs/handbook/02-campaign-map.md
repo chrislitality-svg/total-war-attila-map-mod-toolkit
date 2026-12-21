@@ -261,3 +261,24 @@ Numbers below belong to ATTILA and to our map. The methods carry over to other T
 **Fix:** One writer at a time. The writer hands over the set, its hash and a changed-hex mask. Merge by diff, protect by mask grown by one cell, and gate byte equality on the owner's area. Re-export outsourced boxes from the current base: a fixed defect comes back when pasted from an old export.
 **How to verify:** The owner's byte-equal check and look gates.
 **Applies to:** any multi-contributor map.
+
+### Windows white terrain squares and 32-bit 4 GB memory limits (`append-only` string table)
+**Symptom:** A map build that rendered cleanly on the 64-bit macOS port painted bright white squares across custom biomes on Windows, or crashed after two in-process campaign reloads as 32-bit virtual memory exceeded ~3.5 GB.
+**Root cause:** Three issues combined: (1) compacting or pruning unreferenced strings from the `terrain.tile_list` string table shifted existing indices referenced by cached tile records on Windows; (2) splitting large ground areas into `1×1` tiles inflated `terrain.tile_list` record counts; and (3) exceeding ~210,000 entries in `campaign_tree_list` pushed 32-bit address space over the cliff on reload.
+**Fix:** Treat the `terrain.tile_list` string table as strictly **100% `append-only`** (zero index shifts, never delete unused strings, and never drop stock definitions from `tile_database.bin`). Use vanilla A-palettes that merge `8×8 / 4×4 / 2×2` blocks so `tile_list` record growth stays `<= +8%`, ensure every custom DDS carries a complete BC/DXT mipmap chain, and hard-cap total `campaign_tree_list` trees at `<= 210,000` (replacing dense dark conifers with open canopy holes and `18%–26%` low shrub/grass feathering).
+**How to verify:** Assert old string-table indices are byte-for-byte unchanged, `tile_list` growth `<= +8%`, total trees `<= 210,000`, `0` missing `tile_database.bin` definitions, and run an in-process Windows reload stress test (`campaign A -> main menu -> campaign B -> 3 reloads`) staying `< 3,100 MB` virtual memory with `0` white squares.
+**Applies to:** ATTILA (Windows 32-bit retail build) and 32-bit Warscape titles.
+
+### Incremental 13-layer normal derivation and `lf_sea_height_map` coarse mip zero-leak
+**Symptom:** Recomputing `lf_normal_*.dds` from scratch after local height edits left visible rectangular dark seam boxes around the edited region of interest, while distant hills near coasts or basins showed water bleeding through dry land.
+**Root cause:** Vanilla's 13 normal-map layers include baked micro-detail outside pure height gradients, so full regeneration creates a discontinuity at ROI borders. Meanwhile, downsampling `lf_sea_height_map.dds` without masking land pixels leaks positive sea heights into coarse mip levels `1..7`.
+**Fix:** Derive normals incrementally (`base_normal + new_minus_old_slope_delta`) only across modified blocks, and explicitly clamp `lf_sea_height_map.dds` mip levels `1..7` below ground under every dry land pixel (`mip_leak == 0`).
+**How to verify:** Zero seam boxes across modified normal blocks, `mip_leak == 0` across mips `1..7`, and west control layers 100% byte-identical.
+**Applies to:** ATTILA terrain pipelines.
+
+### Custom lake decals, bidirectional amphibious portals, and sealing `terra_incognita`
+**Symptom:** Newly navigable inland lakes or islands deadlocked pathfinding in one direction (`sea -> land` worked while `land -> sea` stalled), rectangular black water patches bled onto river estuaries, and 17,911 walkable cells lingered inside out-of-bounds `terra_incognita`.
+**Root cause:** Amphibious HLP portals were emitted in one direction only, custom layer-7 lake decals extended past the basin shoreline with centres over dry ground, eastern cities had `REGION_AREA_DATA[0] != 0`, and unwalkable map margins were never sealed.
+**Fix:** Require 100% bidirectional `land <-> sea` portal pairing (`0` bare `kind0-kind1` transitions, `2-hop` `region_edges`, `REGION_AREA_DATA[0] == 0` on custom cities, and valid inland landing portals in every 60° sector on islands). Keep custom layer-7 lake decals `<= 26×22` with geometric centres strictly over water, clear all river-cell overlaps with satellite village/resource footprints (`0` waivers), and seal all `terra_incognita` hexes to impassable (`walkable == 0`).
+**How to verify:** Offline portal-parity, island-sector, footprint-water, and `terra_incognita` gates pass with zero waivers, followed by an in-game embark/disembark and coastal-reinforcement deployment check.
+**Applies to:** ATTILA custom campaign maps.

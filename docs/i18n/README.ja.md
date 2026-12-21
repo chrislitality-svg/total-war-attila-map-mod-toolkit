@@ -6,8 +6,8 @@
 
 <p align="center">
   <b>Total War の MOD を、ソフトウェアのように作る。</b><br>
-  ハンドブック、再利用できるコード、そして完全なケーススタディ。再現できるビルド、オフラインのゲート、隔離されたスクリプト、<br>
-  すべてをバニラを物差しに測ります。Total War: ATTILA に東アジアを加える中で学んだことです。
+  実践ハンドブック、再利用できる CLI・ライブラリ、次世代アーキテクチャ仕様、そして完全な実運用ケーススタディ：<br>
+  再現できるビルド、オフラインのゲート、隔離されたスクリプト、すべてをバニラを物差しに測ります。
 </p>
 
 <p align="center">
@@ -29,52 +29,60 @@
   <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-NC%20Share--Alike-4c1"></a>
 </p>
 
+<p align="center">
+  <b><i>天下大同 (All Under Heaven)</i> を遊ぶ：</b>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3854234806">Steam ワークショップ（Windows チェックのみで起動）</a> ·
+  <a href="https://github.com/chrislitality-svg/all-under-heaven-release/releases">macOS 版</a> ·
+  <a href="https://www.huyicun.cloud/theword/">ロードマップ</a> ·
+  <a href="https://discord.gg/A76Hmd9Fz">Discord</a>
+</p>
+
 ---
 
 ## これは何か
 
-小さな Total War の MOD は手作業で作れます。パックを開き、数行を書き換え、ゲームを起動して見る。大きな MOD はこの方法では回らなくなります。新しいマップ、スクリプトによるメカニクス、数百のユニット、複数言語のテキスト、そして複数の人（や AI エージェント）の同時作業が加わると、同じ 3 つのことが何度も起こります。
+小さな Total War の MOD は手作業で作れます。パックを開き、数行を書き換え、ゲームを起動して見る。大きな MOD はこの方法では回らなくなります。拡張されたキャンペーンマップ、スクリプトによるメカニクス、バイナリ UI レイアウト、数百のユニット、複数言語のテキスト、そして複数の制作者（や並列 AI エージェント）の同時作業が加わると、同じ 3 つのことが何度も起こります。
 
 - **ビルドに何が入っているか、誰にも言えない。** パックがその場で編集された。ある修正が別の箇所を壊したが、どの編集が原因か分からない。
 - **ゲームしかテストがない。** 確認のたびに起動、ロード画面、そして見張る人が必要になり、結局プレイヤーが不具合を見つける。
 - **修正が定着しない。** 同じ落とし穴が数週間ごとに戻ってきて、毎回別の人が踏む。
 
-このリポジトリは、*[天下大同](#ケーススタディ天下大同)* を作りながら、そこから抜け出した方法の記録です。天下大同は、西暦 395 年の東アジアを加える ATTILA 向けの無料 MOD です。4 つの層があります。
+このリポジトリは、*[天下大同 (All Under Heaven)](#ケーススタディ天下大同)*（西暦 395 年の東アジア・中央アジアを加える ATTILA 向け無料大型 MOD、Windows Steam ワークショップおよび macOS で公開中）を開発・運用する中で構築した 4 層のエンジニアリング基盤です。
 
 | 層 | 内容 | 対象 |
 |---|---|---|
-| **[ハンドブック](../handbook/README.md)** | 全 11 章、6 フェーズの MOD ライフサイクルにまたがる約 200 の落とし穴。各項目に症状、原因、対処、確認方法、適用範囲を記載。 | Total War の MOD を作るすべての人 |
-| **[`twkit/`](../../twkit/README.md)** | 再利用できる CLI と Python/Lua ライブラリ：PFH4/PFH5 パック、出典・時代錯誤の監査、64 KB を越える Lua セーブ状態、障害を隔離する Lua バンドラーとリンター、DB ステップゲート、配布セットの衝突検査、`SHA256SUMS` による固定、PowerShell 5.1 のリリースゲート。 | スクリプト、データ、インストーラーを扱う MOD 作者 |
-| **[テンプレート](../../templates/README.md)と[スキル](../../skills/total-war-mod-engineering/SKILL.md)** | そのまま使える仕様書、作業指示書、納品レポート、リリースチェックリスト、AI エージェント用のワークフロースキル。 | チームと AI 支援のワークフロー |
-| **キャンペーンマップ・パイプライン** | キャンペーンマップの全バイナリのコンパイラ、決定的な地形パイプライン、バニラで較正した 9 つのマップ検出器。 | マップ制作者 |
+| **[ハンドブック](../handbook/README.md) と [次世代アーキテクチャ](../NEXT_GEN_ARCHITECTURE.md)** | 全 11 章・約 220 の実践的な落とし穴（症状、原因、対処、確認方法、適用範囲）と、次世代キャンペーン設計仕様（単一都市州＋仮想化文化統治、マクロゾーン `ΔZ`、`< 3 ms` Turn Bus 交易回廊、Warscape 攻城マトリクス）。 | Total War の MOD を設計・制作するすべての人 |
+| **[`twkit/`](../../twkit/README.md) (`v0.4.0`)** | 再利用できる CLI と Python/Lua ライブラリ：PFH4/PFH5 パック、バイナリ UI 解析・無損失シリアライズ・クローン・Lint（`twkit uic`）、Steam ワークショップ用 4 フィールド VDF 生成・単調ハッシュロック・4 系統リードバック検証（`twkit workshop`）、出典・時代錯誤監査、64 KB 超の Lua セーブ状態、隔離バンドラーとリンター（`char_class_pattern` 対応）、DB ステップゲート、配布セット衝突検査、`SHA256SUMS` 固定、PS 5.1 リリースゲート。 | スクリプト、UI、データ、ワークショップ配信を扱う MOD 作者 |
+| **[テンプレート](../../templates/README.md) と [スキル](../../skills/total-war-mod-engineering/SKILL.md)** | そのまま使える仕様書、作業指示書、納品レポート、リリースチェックリスト、[Single-Writer Map-Reduce 4 バトン仕様](../../templates/08-swarm-baton-spec.md)、AI エージェント用スキル。 | チームと AI 支援ワークフロー |
+| **キャンペーンマップ＆エンジンパッチ・パイプライン** | キャンペーンマップ全バイナリのコンパイラ、決定的な地形パイプライン、バニラで較正した 9 つのマップ検出器（`mapcheck`）、および再現ビルド対応の Windows「チェックのみで起動」メモリパッチ＋無損失 ESF ワーカー（[`tools/auh_tick/`](../../tools/auh_tick)、`1.0.5E B14g`、58 パッチ箇所）。 | マップ制作者・エンジンツール開発者 |
 
-> **ゲームファイルは一切含みません。今後も含みません。** すべてのツールは*あなた自身の*インストールを読みます。パック、展開したアセット、ビルド成果物は、`.gitignore`、CI テスト、シークレットスキャンで防いでいます。
+> **ゲームファイルは一切含みません。今後も含みません。** すべてのツールは*あなた自身の*インストールを読みます。パック、展開アセット、`.dll`/`.esf` バイナリ、ビルド成果物は `.gitignore`、CI テスト、シークレットスキャンで厳格にブロックしています。
 
 ## ライフサイクル
 
-大きな MOD は、6 フェーズのエンジニアリングパイプラインとして進めます。最初に実現可能性と史実の検証、中ほどに互いに切り離した 4 本の制作レーン、続いて担当者を 1 人に絞ったパッケージング、最後にすぐ失敗させる階層化テストです。
+大きな MOD は 6 フェーズのエンジニアリングパイプラインとして進めます。最初に実現可能性と史実の検証、中ほどに互いに切り離した 4 本の制作レーン、続いて単一統合者によるパッケージング、最後に階層化テストとワークショップの 4 系統リードバック検証です。
 
 ```mermaid
 flowchart LR
     P1[1. 実現可能性<br/><i>ch.00 · pack</i>] --> P2[2. 出典と監査<br/><i>ch.05 · source-gate</i>]
     P2 --> P3[3. 設計図<br/><i>勢力 · バランス · マップ</i>]
     P3 --> P4[4. 並行レーン<br/><i>マップ · 2D/UI · 3D · データ/Lua</i>]
-    P4 --> P5[5. 監査とパッケージ<br/><i>step/pack/pins/ps-gate</i>]
-    P5 --> P6[6. L0–L6 テストとリリース<br/><i>ch.07 · ch.08</i>]
+    P4 --> P5[5. 監査とパッケージ<br/><i>step/uic/pins/workshop</i>]
+    P5 --> P6[6. L0–L6 テストとリリース<br/><i>ch.07 · ch.08 · readback</i>]
     P6 -. 教訓をゲートにする .-> P1
 ```
 
 | フェーズ | 次のフェーズに進む前のゲート | ここにあるツールとテンプレート |
 |---|---|---|
-| 1. 実現可能性 | ハードな上限を調べる、製品版フォーマットがバイト単位で往復一致する、バニラの基準値を測る | [`twkit.pack`](../../twkit/pack.py), [`01-feasibility-study.md`](../../templates/01-feasibility-study.md) |
-| 2. 出典と監査 | すべての行に出典がある、時代錯誤や没後の名前がゼロ、不確かな項目は `to_verify` と記す | [`twkit.design.source_gate`](../../twkit/design/source_gate.py), [`02-historical-audit.md`](../../templates/02-historical-audit.md) |
-| 3. 設計図 | 勢力、ユニット性能、メカニクス、アートのチェックリスト、マップのグラフにバニラの比較対象がある | [`03-design-spec.md`](../../templates/03-design-spec.md), [`04-work-order-brief.md`](../../templates/04-work-order-brief.md) |
-| 4A–C. マップ、2D、3D | ファイル間でロジックが一致する（バニラ西側との `mapcheck`）、等倍アイコンと 3D キットをバニラと並べて確認 | [`tools/mapcheck/`](../../tools/mapcheck), [`pytools/`](../../pytools), [`ref/esf_v2.py`](../../ref/esf_v2.py) |
-| 4D. データ、Lua、テキスト | タグ付き DB 断片、Lint を通る、隔離した `loadstring+pcall` モジュール、`svchunk`、`.cuf` グリフ | [`twkit.lua`](../../twkit/lua/README.md), [`twkit.db.step_gate`](../../twkit/db/step_gate.py) |
-| 5. 統合とパッケージ | 統合担当は 1 人、`SHA256SUMS` で固定、パスの重複なし、PowerShell 5.1/Batch インストーラーに問題なし | [`twkit.release`](../../twkit/release/README.md), [`tools/pack_type_gate.py`](../../tools/pack_type_gate.py) |
-| 6. L0–L6 テストとリリース | L0–L3 はオフラインで合格、L4–L5 は静かなゲーム画面をバニラと並べて確認、L6 はレビュー、クリーンな環境へのインストール | [`tests/`](../../tests), [`tools/watchdog/`](../../tools/watchdog), [`07-release-checklist.md`](../../templates/07-release-checklist.md) |
+| 1. 実現可能性 | ハードな上限を調査、製品版フォーマット（PFH4、ESF、UIC `Version077..097`）がバイト単位で往復一致、バニラ基準値を計測 | [`twkit.pack`](../../twkit/pack.py), [`twkit.ui`](../../twkit/ui/README.md), [`01-feasibility-study.md`](../../templates/01-feasibility-study.md) |
+| 2. 出典と監査 | すべての行に出典、時代錯誤や没後の名前がゼロ、不確かな項目は `to_verify` と明記 | [`twkit.design.source_gate`](../../twkit/design/source_gate.py), [`02-historical-audit.md`](../../templates/02-historical-audit.md) |
+| 3. 設計図 | 勢力、ユニット性能、メカニクス、アート一覧、マップグラフにバニラ比較対象を付与、4 バトン境界を定義 | [`03-design-spec.md`](../../templates/03-design-spec.md), [`04-work-order-brief.md`](../../templates/04-work-order-brief.md), [`08-swarm-baton-spec.md`](../../templates/08-swarm-baton-spec.md) |
+| 4A–C. マップ、2D/UI、3D | ロジックがバニラ西側と整合（`mapcheck`）、バイナリ UI が `twkit uic lint` を通過、等倍アイコンと 3D をバニラと並列確認 | [`tools/mapcheck/`](../../tools/mapcheck), [`twkit.ui.uic`](../../twkit/ui/uic.py), [`pytools/`](../../pytools), [`ref/esf_v2.py`](../../ref/esf_v2.py) |
+| 4D. データ、Lua、テキスト | タグ付き DB 断片、Lint 合格（`char_class_pattern` 含む）、隔離 `loadstring+pcall`、`svchunk`、`.cuf` グリフ検証 | [`twkit.lua`](../../twkit/lua/README.md), [`twkit.db.step_gate`](../../twkit/db/step_gate.py) |
+| 5. 統合とパッケージ | 単一統合者、単調 `SHA256SUMS`＆DLL ハッシュロック、引用符安全な VDF、PS 5.1/Batch インストーラー検証 | [`twkit.release`](../../twkit/release/README.md), [`tools/pack_type_gate.py`](../../tools/pack_type_gate.py) |
+| 6. L0–L6 テストとリリース | L0–L3 オフライン合格、L4–L5 実機比較＋32 ビット `< 3,100 MB` リロード耐久試験、L6 レビュー、4 系統 `verify-readback` | [`tests/`](../../tests), [`tools/watchdog/`](../../tools/watchdog), [`07-release-checklist.md`](../../templates/07-release-checklist.md) |
 
-これらを支える 7 つの原則は[第 01 章](../handbook/01-lifecycle.md)にあります。
+これらを支える 7 つの原則は[第 01 章](../handbook/01-lifecycle.md)に、大規模キャンペーンの次世代設計は [docs/NEXT_GEN_ARCHITECTURE.md](../NEXT_GEN_ARCHITECTURE.md) にまとめています。
 
 ## 大きな MOD が必ず突き当たる 5 つの問題
 
@@ -100,36 +108,41 @@ python -m twkit.lua.bundle mechanics.json -o campaign/mymod_mechanics.lua
 # BUNDLE_DONE 3f9a1c2e campaign/mymod_mechanics.lua (48210 bytes)
 ```
 
-### 3. 「成功」したのに何もしないエンジン呼び出し
+### 3. 静かに失敗するエンジン呼び出しとバイナリ UI 編集
 
-`pcall` が true を返しても何の証明にもなりません。エンジンが呼び出しを無視したのかもしれず、このタイトルにそのメソッドが存在しないのかもしれません。[`twkit/lua/lint.py`](../../twkit/lua/lint.py) は、静的に分かる部分をオフラインで捕まえます。対象ビルドに存在しない呼び出し、保護呼び出しのないリスナー、同じリスナーの二重登録、キャラクター別やターン別に増え続けるセーブキー、ゲームの Lua ビルドが正しく扱えない文字列パターンです。実行時の部分は[第 03 章](../handbook/03-campaign-scripting.md)で扱います。プローブですべての呼び出しを読み戻して確かめます。
+`pcall` が true を返しても何の証明にもなりません。エンジンが呼び出しを無視したり、ATTILA の組み込み Lua が `%w`、`%d`、`[...]` などの文字クラスパターンで標準 Lua と異なる挙動を示したりします。バイナリ UI レイアウト（`ui/...`）も同様に、複製ノードの重複 `uid`、宙に浮いた `image_use` 参照、9 スライスの正方形キャップの横引き伸ばしなどで静かに崩れます。[`twkit/lua/lint.py`](../../twkit/lua/lint.py) と [`twkit/ui/uic.py`](../../twkit/ui/uic.py) は起動前にこれらをオフラインで検出します（詳細は[第 03 章](../handbook/03-campaign-scripting.md)と[第 09 章](../handbook/09-units-ui-art.md)）。
 
-### 4. 気づかないうちに互いを壊すビルドステップ
+### 4. ベースラインを巻き戻すビルドステップとワークショップ更新
 
-2 つのステップが同じテーブルを編集すると、読み込み順でどちらが勝つかが決まります。誰も定義していない勢力キーを指す行は、その行を加えたステップからずっと後の、ゲームがキャンペーンを構築する時にクラッシュを起こすことがあります。[`twkit/db/step_gate.py`](../../twkit/db/step_gate.py) は、各ステップを「パックを入れて、パックを出す」ものとして検査します。ステップは既存のものを削除も変更もできません。新しいファイルにはすべてそのステップのタグが必要で、参照されるキーはすべて存在し、新しい文字にはすべてフォントのグリフが必要です。
+2 つのステップが同じテーブルを編集したり、緊急ホットフィックスが古いフォルダを基にステージングされたりすると、過去の修正が静かに消えます。[`twkit/db/step_gate.py`](../../twkit/db/step_gate.py) は追記専用の「パックイン・パックアウト」契約を強制し、[`twkit/release/workshop.py`](../../twkit/release/workshop.py) は不要ファイルの混入防止、ベースラインと DLL ハッシュの単調ロック（`--base-sums` / `--lock-hash`）、引用符破壊を防ぐ厳格な 4 フィールド VDF 生成、アップロード後の 4 系統オンライン検証を担います。
 
 ```bash
-python -m twkit.db.step_gate base.pack out.pack --tag zz_mymod_int_factions \
-    --key-prefix mymod_fact_ --ref-pack "<game>/data/data.pack"
+twkit step-gate base.pack out.pack --tag zz_mymod_int_factions --key-prefix mymod_fact_ --ref-pack "<game>/data/data.pack"
+twkit workshop preflight dist/Tick_item --sums dist/SHA256SUMS --base-sums prev/SHA256SUMS --lock-hash auh_tick.dll=f58694b86ef397d3
+twkit workshop verify-readback --before before.json --after after.json --local-bytes 1534298112 --changenote note.txt --changelog-html cl.html --anon-html anon.html
 ```
 
-### 5. 見た目は正しいのに遊ぶと間違っているマップ、あるいはその逆
+### 5. 見た目とロジックの不一致、または 32 ビットメモリ上限の突破
 
-キャンペーンマップは、アートの層の下にあるロジックファイル（地域、高さ、通行可否、経路探索）の集まりです。2 つが食い違うと、歩いて越えられる山、越えられない平地、川で立ち往生する AI 軍が生まれます。以下のマップパイプラインは、この 2 つの層を揃えます。9 つの検出器で、新しいマップを同じマップの手つかずのバニラ部分と照らして検査します。
+キャンペーンマップはアート層の下にロジックファイル群を持ち、すべて 32 ビット Windows プロセス（安全仮想メモリ上限 `< 3,100 MB`）内で動作します。両者が食い違ったり、`terrain.tile_list` の文字列インデックスが並び替わったり、`lf_sea_height_map.dds` のミップマップが漏れたりすると、崖を歩けるバグやリロード時のクラッシュが発生します。以下のマップパイプラインは 9 つの検出器で両層とメモリ予算を揃えます。
 
 ## ケーススタディ：天下大同
 
-*天下大同*は **Total War: ATTILA** 向けの無料 MOD です。タリム盆地から日本まで、新しい州、河川、山脈、道路、関所、万里の長城を、キャンペーンマップの東アジアに加えます。開発者 1 人が約 40 日で作り、複数の AI コーディングアシスタント（Claude、Codex、Antigravity、GLM）と協働しました。ハンドブックの大半はこの MOD で学んだことです。以下のマップパイプラインは、そのうち最大のコードです。
+*天下大同 (All Under Heaven)* は **Total War: ATTILA** 向けの無料大型歴史 MOD です。西暦 395 年のキャンペーンマップに、マー・ワラー・アンナフルやタリム盆地から朝鮮半島・日本列島までの東アジア・中央アジア全域を追加し、新州、河川、山脈、関所、万里の長城、無損失 ESF 遷都・国姓システム、141 曲の歴史サウンドトラックを収録しています。
 
-> **MOD 本体を遊びたい場合：** [all-under-heaven-release](https://github.com/chrislitality-svg/all-under-heaven-release/releases) から macOS 公開ベータ版をダウンロードできます。開発ログは [huyicun.cloud/theword](https://www.huyicun.cloud/theword/) で公開しています。
+> **MOD 本体を遊ぶ：**
+> - **Steam ワークショップ（Windows チェックのみで起動 `1.0.5E B14g`）**：[メイン MOD (`3854234806`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3854234806) · [サウンドトラック (`3857589706`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3857589706) · [英語パック (`3857095570`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3857095570) · [兵数 2 倍パック (`3858940794`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3858940794)
+> - **macOS 版リリース**：[all-under-heaven-release](https://github.com/chrislitality-svg/all-under-heaven-release/releases)
+> - **ロードマップ＆コミュニティ**：[huyicun.cloud/theword](https://www.huyicun.cloud/theword/) · [Discord](https://discord.gg/A76Hmd9Fz)
 
 | 部分 | 役割 | 場所 |
 |---|---|---|
-| **フォーマットコンパイラ** | `map.hex`、`map_data.esf`、`pathfinding.ppd`、`hlp_data.esf`、`borders.pbd`、`trade_routes.ptd`、lookup TGA、`dynamic_resources.esf` の読み書きと再生成。製品版ファイルとバイト単位で往復一致します。 | [`pytools/`](../../pytools), [`s0/tools/maphex.py`](../../s0/tools/maphex.py), [`ref/esf_v2.py`](../../ref/esf_v2.py) |
-| **パックツール** | PFH4 `.pack` の読み書き、パック種別ゲート、RPFM サーバー連携 | [`tools/pack.py`](../../tools/pack.py), [`tools/rpfm_mcp.py`](../../tools/rpfm_mcp.py) |
-| **地形パイプライン v2** | 高さ → 派生レイヤー → 水 → 道路と川 → 森・地表・雪・海 → ロジックの再生成を 1 回だけ。全ステップが決定的で、パックを入れてパックを出します。 | [`out/codex_tasks/terrain_v2/`](../../out/codex_tasks/terrain_v2) |
-| **mapcheck** | マップ欠陥の検出器 9 種（D1–D9）。それぞれ、同じマップの手つかずのバニラ側で較正済み。 | [`tools/mapcheck/`](../../tools/mapcheck) |
-| **海岸と湖のヘルパー** | 海岸線、曲がった湖タイル、アルファ湖、パックの仕上げ。 | [`tools/map11lib/`](../../tools/map11lib) |
+| **フォーマットコンパイラ** | `map.hex`、`map_data.esf`、`pathfinding.ppd`、`hlp_data.esf`、`borders.pbd`、`trade_routes.ptd`、lookup TGA、`dynamic_resources.esf` の読み書きと再生成。製品版とバイト単位で往復一致。 | [`pytools/`](../../pytools), [`s0/tools/maphex.py`](../../s0/tools/maphex.py), [`ref/esf_v2.py`](../../ref/esf_v2.py) |
+| **パック＆UI ツール** | PFH4/PFH5 `.pack` 読み書き、バイナリ UIC 解析・複製・Lint、パック種別ゲート、RPFM サーバー連携。 | [`twkit/ui/`](../../twkit/ui), [`tools/pack.py`](../../tools/pack.py), [`tools/rpfm_mcp.py`](../../tools/rpfm_mcp.py) |
+| **地形パイプライン v2** | 高さ → 派生レイヤー → 水 → 道路と川 → 森・地表・雪・海 → ロジック再生成を 1 回だけ。全ステップが決定的。 | [`out/codex_tasks/terrain_v2/`](../../out/codex_tasks/terrain_v2) |
+| **mapcheck** | マップ欠陥の検出器 9 種（D1–D9）。同じマップの手つかずのバニラ西側で 0 点になるよう較正。 | [`tools/mapcheck/`](../../tools/mapcheck) |
+| **海岸と湖のヘルパー** | 海岸線、曲がった湖タイル、アルファ湖（layer-7 チャンク `<= 26×22` 制限）、海ミップマップ漏れ防止、パック仕上げ。 | [`tools/map11lib/`](../../tools/map11lib) |
+| **エンジンパッチ＆ESF ワーカー (Windows)** | `auh_tick.dll`（`1.0.5E B14g` / `1.0-cg-tdb7d`、**58 パッチ箇所 / 44 チェック箇所**）：フロントエンド Lua から読み込む「チェックのみで起動」広域マップメモリパッチ、NULL ポインタ防止ガード（`CW1`/`CW2`/`ARC`）、および `auh_esf_run` 無損失 Win32 ESF 遷都・皇室姓パッチワーカー。バイト単位の再現ビルド対応（`f58694b8...`）。 | [`tools/auh_tick/`](../../tools/auh_tick), [`tools/winmm_proxy/`](../../tools/winmm_proxy) |
 
 <p align="center"><img src="../diagrams/pipeline.svg" alt="パイプライン全体図：入力、ロジック層、地形 v2 の各スロット、ゲート、リリース経路" width="100%"></p>
 
@@ -150,7 +163,7 @@ heights_derive_step.py BASE.pack HEIGHTS.npy OUT.pack
   (everything else is copied byte for byte, member order and timestamps kept)
 ```
 
-各ステップは、変更してよいメンバーを列挙します。ゲート（`G1 MEMBERS`）が、それ以外が動いていないことを証明します。入力は `SHA256SUMS_*` マニフェストで固定します。バグが出たら**二分探索**できます。どのステップもオフにでき、オフにした出力はそのステップなしの実行とバイト単位で同一になります。
+各ステップは変更してよいメンバーを列挙し、ゲート（`G1 MEMBERS`）がそれ以外の不変性を証明します。入力は `SHA256SUMS_*` で固定され、`terrain.tile_list` などの文字列テーブルはインデックスずれを防ぐため厳格に `append-only` で運用します。バグが出たら任意のステップをオフにして**二分探索**できます。
 
 #### 3. まず谷、山はその間に
 
@@ -194,26 +207,35 @@ flowchart LR
 
 その後 `compare.py` が、候補と基準を 23 の数値で比べます。判定は `MAPCHECK_VS_BASE NOT_WORSE` か `WORSE` です。これらの数値はふるいにすぎません。最終的な審判は人で、プレイヤーのカメラでゲームを見て、バニラと並べて判断します。
 
-#### 7. AI ヘルパーの働き方
+#### 7. Single-Writer Map-Reduce AI スウォーム・ワークフロー
 
 <p align="center"><img src="../images/collab.jpg" alt="地図台の前で、熟練の地図師が機械仕掛けの書記たちに指示している" width="80%"></p>
+
+複数のエージェントが `.pack`、`.esf`、`.dds` バイナリを同時に書き換えると必ず破綻します。そこで私たちは、**並列読み取り専用調査（Map）**と**単一書き込み 4 バトン統合（Reduce）**を分離しています（仕様は [`templates/08-swarm-baton-spec.md`](../../templates/08-swarm-baton-spec.md) および[第 10 章](../handbook/10-working-with-ai-agents.md)を参照）。
 
 ```mermaid
 sequenceDiagram
     participant H as 開発者
-    participant C as Claude（ディレクター、レビュー担当）
-    participant W as Codex / Antigravity / GLM（作業担当）
-    participant G as ゲート
-    H->>C: 目標 + 好み（バニラのように見え、よく遊べる）
-    C->>W: 指示書：入力（sha 固定）、変更を許すメンバー、ゲート、完了条件
-    W->>W: 専用のタスクフォルダでステップを作る
-    W->>G: 自己ゲートを実行し、REPORT と SHA256SUMS を書く
-    G-->>C: PASS / FAIL の行
-    C->>C: ゲートを再実行し、diff を読み、画面を見る
-    C->>H: 統合する、または失敗した行をそのまま添えて差し戻す
+    participant P as 設計・監査ディレクター
+    participant S as 並列読み取り専用スウォーム
+    participant W as 単一書き込み統合パイプライン (Baton 1–4)
+    H->>P: 目標 + 美的基準（バニラ品質・クラッシュゼロ）
+    P->>S: 並列読み取り監査（バニラ基準計測、座標抽出、史料検証、UI/DB 差分）
+    S-->>P: 構造化 JSON/CSV テーブル + 固定 SHA-256 ベースライン
+    P->>W: 4 バトン仕様書：許可メンバー、32 ビットメモリ予算、ロールバック基準
+    W->>W: Baton 1 (地形/論理) -> Baton 2 (小物/植生) -> Baton 3 (ロック) -> Baton 4 (耐久試験)
+    W-->>P: mapcheck + twkit ゲート + REPORT + 単調 SHA256SUMS
+    P->>H: diff と実機画面を監査し、リリースまたはクリーンに差し戻し
 ```
 
-`out/codex_tasks/` の下のフォルダ名は、この指示書そのものです。固定したマニフェストと import がこの名前を指しているため、名前は残しています。
+`out/codex_tasks/` フォルダ名は初期の作業指示書の名残であり、固定マニフェストと Python import が参照しているためそのまま維持しています。
+
+## オープンソース、謙虚な創作、Submod 歓迎
+
+> *「傲慢は創作の原罪です。一つのチームだけで完璧に 도달できるとは考えておらず、あらゆるご意見や批判に謙虚に耳を傾けます。閉じた開発ではなく、Total War: ATTILA の MOD コミュニティが百花繚乱のように栄え、すべてのプレイヤーが本当に好きな MOD に出会えることを願っています。」*
+
+- **ツールと知見をオープンに共有する**：パーサー、リンター、ワークショップ配信ゲート、32 ビットエンジンのクラッシュ解析など、汎用化できるものはすべてここに公開し、後続の制作者が同じ罠で何週間も失わずに済むようにしています。
+- **Submod の制作に事前の許可は一切不要です**：*天下大同*をベースにしたバランス調整、シナリオ拡張、ユニット追加、翻訳、新システムなどの Submod は自由に制作・公開してください。**事前申請は不要で、ベース MOD のクレジット表記だけで構いません**。競合しない拡張ルールは [docs/NEXT_GEN_ARCHITECTURE.md](../NEXT_GEN_ARCHITECTURE.md) に記載しています。
 
 ## クイックスタート
 
@@ -222,9 +244,9 @@ git clone https://github.com/chrislitality-svg/total-war-attila-map-mod-toolkit.
 cd total-war-attila-map-mod-toolkit
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-pip install --no-deps -e .               # installs the `twkit` CLI
-pytest                                   # synthetic fixtures only, no game needed
-luajit tests/lua/test_savestate.lua      # the Lua save-state suite (any Lua 5.1 works)
+pip install --no-deps -e .               # `twkit` CLI (v0.4.0) をインストール
+pytest                                   # 合成フィクスチャによる 386 テスト（ゲーム本体不要）
+luajit tests/lua/test_savestate.lua      # Lua セーブ状態スイート（任意の Lua 5.1 で動作）
 ```
 
 自分の MOD のライフサイクル全体で、`twkit` のエンジニアリングゲートを実行します。
@@ -234,10 +256,15 @@ twkit pack info "<path to>/data.pack"
 twkit source-gate design/ --required-cols id,name,source --id-col id --ban-list design/ban.txt
 twkit lua-lint path/to/campaign/scripts
 twkit lua-bundle mechanics.json -o campaign/mymod_mechanics.lua
+twkit uic tree path/to/mod.pack --member "ui/campaign ui/settlement_panel" --depth 3
+twkit uic lint path/to/mod.pack --fail-on warning
 twkit step-gate before.pack after.pack --tag zz_mymod_int_units
 twkit pack-check dist/ --require-type movie
 twkit pins create dist/ -o dist/SHA256SUMS --base-dir dist && twkit pins verify dist/SHA256SUMS --strict-extra dist
 twkit ps-gate dist/installers/
+twkit workshop preflight dist/Tick_item --sums dist/SHA256SUMS --base-sums prev/SHA256SUMS
+twkit workshop vdf --appid 325610 --item-id 3854234806 --content-dir dist/Tick_item --changenote-file note.txt -o item.vdf
+twkit workshop verify-readback --before before.json --after after.json --local-bytes 1534298112 --changenote note.txt
 ```
 
 自分でビルドしたキャンペーンマップのパックに、マップゲートを実行します。
@@ -253,43 +280,46 @@ python3 tools/mapcheck/compare.py runs/mine/mapcheck.json runs/base/mapcheck.jso
 
 | 部品 | 移植性 |
 |---|---|
-| ハンドブックの原則（第 00、01、05–10 章）と `templates/` | あらゆるゲームの MOD |
+| ハンドブックの原則（第 00、01、05–10 章）、`docs/NEXT_GEN_ARCHITECTURE.md`、`templates/` | あらゆるゲームの MOD |
 | `twkit pack`, `twkit pack-check`, `twkit step-gate` | 暗号化されていない任意の PFH4/PFH5 パック（`--font` は ATTILA の `.cuf` レイアウト） |
-| `twkit source-gate`, `twkit pins`, `twkit ps-gate` | 任意の MOD（CSV/TSV/`.loc`/テキストの監査、`SHA256SUMS`、Windows の PS 5.1/Batch インストーラー） |
+| `twkit uic`（`tree`, `roundtrip`, `lint`） | Warscape バイナリ UI レイアウト（`Version077..097`、ATTILA・Rome II 世代） |
+| `twkit workshop`（`vdf`, `preflight`, `verify-readback`） | SteamCMD で更新する任意の Steam ワークショップ MOD |
+| `twkit source-gate`, `twkit pins`, `twkit ps-gate` | 任意の MOD（CSV/TSV/`.loc`/テキスト監査、`SHA256SUMS`、Windows PS 5.1/Batch インストーラー） |
 | `twkit lua-bundle` | キャンペーン Lua を持つ任意のタイトル（`loadstring` + `pcall` は素の Lua 5.1） |
-| `twkit lua-lint` | 任意のタイトル。`missing_api` のリストは ATTILA 用なので、タイトルごとに自分のものを設定してください |
-| `twkit/lua/savestate` | キャンペーンマネージャーが `cm.saved_values` を 1 つの文字列で持つタイトル。先に自分のタイトルでテストを実行してください |
-| キャンペーンマップのコンパイラと地形パイプライン | ATTILA。他のタイトルのマップ形式は似ていますが異なります |
+| `twkit lua-lint` | 任意のタイトル（`missing_api` と `char_class_pattern` は ATTILA 基準、設定変更可） |
+| `twkit/lua/savestate` | キャンペーンマネージャーが `cm.saved_values` を 1 つの文字列で持つタイトル。先にテストを実行してください |
+| キャンペーンマップのコンパイラ、地形パイプライン、`tools/auh_tick/` | ATTILA（`auh_tick.dll` は 32 ビット Windows Steam 版 `Attila.exe` `v1.6.0 build 9772.1675986` 対象） |
 
 ## リポジトリの構成
 
 ```text
-docs/handbook/    the Total War mod engineering handbook (11 chapters, ch.00–10)
-twkit/            installable CLI & library: pack, design/source_gate, lua/, db/step_gate, release/
-templates/        drop-in specs, briefs, delivery reports & release checklists for Phases 1–6
-skills/           portable Agent Skill (total-war-mod-engineering)
-AGENTS.md         guardrails & verification commands for AI coding assistants
-tools/            pack I/O, mapcheck gates, map11lib coast helpers, RPFM bridge, watchdog/
-pytools/          T1–T4 format compilers, hexbuild, HLP, dynamic resources, build_mod orchestrator
-s0/tools/         map.hex reader/writer
-ref/              ESF reader (CA's LEB128 variant and node tree)
-out/codex_tasks/  terrain v2 steps and their libraries (one folder per work order; names are load-bearing)
-out/build/        shared libraries the steps import (tiles, normals, trees, markers, geo)
-tests/            pytest suites on synthetic fixtures, and tests/lua/ for LuaJIT
-docs/             architecture, design principles, diagrams, translations
+docs/handbook/    Total War MOD エンジニアリングハンドブック（全 11 章、約 220 項目）
+docs/             ARCHITECTURE.md, DESIGN_PRINCIPLES.md, NEXT_GEN_ARCHITECTURE.md, 図解, 多言語訳
+twkit/            CLI＆再利用ライブラリ (v0.4.0): pack, ui/uic, design/, lua/, db/, release/workshop
+templates/        フェーズ 1–6 テンプレート＆ 08-swarm-baton-spec.md（4 バトン仕様）
+skills/           ポータブル Agent Skill (total-war-mod-engineering)
+AGENTS.md         AI コーディングアシスタント向けガードレールと検証コマンド
+tools/auh_tick/   1.0.5E B14g Windows チェック起動エンジンパッチ（58 箇所）＋無損失 ESF ワーカー
+tools/            pack I/O, mapcheck ゲート (D1–D9), map11lib 海岸ヘルパー, RPFM 連携, watchdog/
+pytools/          T1–T4 フォーマットコンパイラ, hexbuild, HLP, 動的資源, build_mod オーケストレータ
+s0/tools/         map.hex 読み書き
+ref/              ESF リーダー（CA の LEB128 変種とノードツリー）
+out/codex_tasks/  terrain v2 各ステップとライブラリ（初期作業指示書のパス名、マニフェストが参照）
+out/build/        ステップ共通ライブラリ（タイル、法線、樹木、マーカー、幾何）
+tests/            合成フィクスチャによる 386 件の pytest スイート＋ tests/lua/ LuaJIT テスト
 ```
 
 <p align="center"><img src="../diagrams/grids.svg" alt="1 つのキャンペーンマップが持つ 4 つの座標グリッド" width="100%"></p>
 
-詳細：[docs/ARCHITECTURE.md](../ARCHITECTURE.md) · [docs/DESIGN_PRINCIPLES.md](../DESIGN_PRINCIPLES.md) · [CHANGELOG.md](../../CHANGELOG.md)
+詳細：[docs/ARCHITECTURE.md](../ARCHITECTURE.md) · [docs/NEXT_GEN_ARCHITECTURE.md](../NEXT_GEN_ARCHITECTURE.md) · [docs/DESIGN_PRINCIPLES.md](../DESIGN_PRINCIPLES.md) · [CHANGELOG.md](../../CHANGELOG.md)
 
 ## 限界 — 必ずお読みください
 
-- **`twkit/` はきれいな部分です。** 小さく、文書化され、テストされています。マップパイプラインは研究用のコードで、人と AI が時間に追われて作りました。コメントの一部は中国語で、多くのモジュールにラウンドの接尾辞（`_r4`、`_d10`）が付いています。マニフェストが固定しているのは最新のラウンドです。
-- **マップの定数は私たちのマップのものです。** マップは 2040×880 の六角セルで、東側は六角セルの 940 列目から始まります。手法は汎用ですが、数値は汎用ではありません。
-- **検証したのは ATTILA です。** 開発は Feral の macOS 版で行い（現在公開中の *天下大同* ベータ版も macOS 向けです）、`twkit ps-gate` などの Windows 配布用ゲートは今後の Windows 版リリース向けに用意しています。ハンドブックの各項目に適用範囲を書いてあります。「他のタイトルでもたぶん同じ」は、試すべき仮説として扱ってください。
-- 地形パイプラインは、ゲームから取り出した入力がないと最初から最後まで動かせません。その入力は同梱できません。
-- この MOD 自体のメカニクス、テーブル、テキストはここにありません。`twkit` には汎用の部分を、どの MOD でも動くよう書き直して収めています。
+- **`twkit/` と `tools/auh_tick/` は整理された独立コンポーネントです。** `twkit` は文書化され 386 件の単体テストで検証されており、`tools/auh_tick/` は `i686-w64-mingw32-gcc` でバイト単位の再現ビルドが可能です。一方、Python マップパイプライン（`out/codex_tasks/`）は開発現場の研究コードであり、一部中国語コメントやマニフェストが参照するラウンド接尾辞（`_r4`、`_d10`）を含みます。
+- **マップの定数は私たちのマップのものです。** マップは `2040×880` の六角セルで、東アジア・中央アジアの拡張領域は `940` 列目から始まります。手法は汎用ですが、数値は固有です。
+- **ATTILA の Windows 版・macOS 版の双方で実運用・検証済みです。** *天下大同*は現在 32 ビット Windows Steam 版（ワークショップ `1.0.5E B14g`）と Feral macOS 版の両方で稼働しています。ハンドブックの各項目には適用範囲を明記しています。「他のタイトルでも同じはず」は検証すべき仮説として扱ってください。
+- 地形パイプラインは、自身の正規版ゲームから抽出した入力がないと通しでは動かせません。その入力データは配布できません。
+- MOD 固有の歴史 DB テーブル、アート、テキストはここには含まれません。`twkit` にはどの MOD でも使える汎用ツールだけを収録しています。
 
 ## コントリビュート
 
@@ -298,7 +328,8 @@ docs/             architecture, design principles, diagrams, translations
 ## クレジット
 
 - [CampaignMapToolkit / CAIME](https://github.com/TW-Campaign-Map-Modding-Team/CampaignMapToolkit)。私たちの T2–T4 ツールは、そのエクスポーターを Python に移植したものです。[NOTICE](../../NOTICE) を参照してください。
-- [RPFM](https://github.com/Frodo45127/rpfm)。パックとデータベースの作業と、HLP レイアウトの照合に使いました。
+- [RPFM](https://github.com/Frodo45127/rpfm)（MIT）。パックとデータベースの作業と、HLP レイアウトの照合に使いました。
+- [etwng](https://github.com/taw/etwng)（MIT、Tomasz Wegrzanowski；UI フォーマット解析クレジット：taw、alpaca、Cpecific）。`ui2xml`/`xml2ui` の仕様が `twkit/ui/uic.py` の参考になりました。[NOTICE](../../NOTICE) を参照してください。
 - Total War: ATTILA の Creative Assembly と Feral Interactive。これは非公式のファンプロジェクトで、両社とは無関係であり、承認も受けていません。
 
 ## ライセンス

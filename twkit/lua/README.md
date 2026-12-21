@@ -37,6 +37,7 @@ Long strings passed to `loadstring()` are linted as Lua too, with file line numb
 | `nil_call` | warning | `get_faction(x):name()` and similar chains on getters that may return nothing; a `local` from such a getter used as `x:method` before an `if` |
 | `listener_no_pcall` | warning | `add_listener` callback or function condition without `pcall`/`xpcall` or a wrapper that calls it |
 | `duplicate_listener` | warning | the same literal listener name registered twice across the scanned files |
+| `char_class_pattern` | warning | `%w`, `%d`, `%a`, `%s` or `[...]` character classes in `string.find`/`match`/`gmatch`/`gsub` (diverges in ATTILA's embedded Lua; scan byte-by-byte with `string.byte`/`string.sub`) |
 | `unbounded_saved_key` | error | saved-value key built from a cqi, command-queue index or turn number (the save grows forever) |
 | `saved_concat_growth` | error | `set_saved_value(k, get_saved_value(k) .. x)`: a saved string that grows every run |
 | `missing_api` | error | calls to methods that do not exist in the target build (default list is for ATTILA) |

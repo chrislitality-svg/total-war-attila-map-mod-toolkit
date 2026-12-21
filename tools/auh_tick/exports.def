@@ -1,0 +1,5 @@
+EXPORTS
+ AuhMigrateW @1
+ AuhRelaunchW @2
+ luaopen_auh_tick @3
+ auh_esf_run @4

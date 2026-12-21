@@ -31,13 +31,15 @@ extern char xq_stub_qn1[], xq_stub_qn2[], xq_stub_qn3[], xq_stub_qn4[];   /* 1.0
 extern char xr_stub_rn1[], xr_stub_rn2[]; extern unsigned xr_next1, xr_exit2, xr_call2;   /* 1.0-cg-tdb5: null reinforcement entry point */
 extern char xm_stub_bce[];   /* 1.0-cg-tdb6: unusable per-category entry (Feishu #99) */
 extern char xv_stub_txs[], xv_stub_mh1[], xv_stub_mh2[], xv_stub_mh3[], xv_stub_mh4[], xv_stub_drb[], xv_stub_cul[];   /* 1.0-cg-tdb7: reload guards (xv.c) */
+extern char xcw_stub_cw1[], xcw_stub_cw2[], xarc_stub[];   /* 1.0-cg-tdb7d: civil-war setup null guards & AgentRecruitCardCallback null guard */
+extern unsigned xcw1_exit, xcw2_exit, xarc_exit;
 unsigned xui_dtor, xui_vtables[XS_NUI_TABLES];
 extern unsigned xj_rec, xj_top;   /* 1.0 JGR: the recursive call's return address; start of the current chain */
 extern unsigned xd_skip, xa_fail, xd_tail, xd_skip2, xt_skip;
 extern unsigned xb_uv, xl_rli, xc_fetch;
 static void *const XS_STUB_BASE[XS_NBASE] = { xs_stub_set, xs_stub_t1, xs_stub_t2, xs_stub_t3, xs_stub_hlp, xb_thunk, xc_thunk };   /* order of sites.h */
 /* 0.8.1-a: sites from XS_NLKP on (after the 17 lookup sites) */
-static void *const XS_STUB_NEW[XS_NSITES - XS_NLKP] = { xd_stub_drw, xa_stub_ab0, xa_stub_ab1, xa_stub_ab2, xw_stub_wld, xd_stub_dr2, xd_stub_dr3, xt_stub_t84, xc_stub_cmp, xj_stub_jgr, xg_thunk, xk_stub, xui_name, xui_child, xui_parent, xui_parent_again, xtdb_stub, xq_stub_qn1, xq_stub_qn2, xq_stub_qn3, xq_stub_qn4, xr_stub_rn1, xr_stub_rn2, xm_stub_bce, xv_stub_txs, xv_stub_mh1, xv_stub_mh2, xv_stub_mh3, xv_stub_mh4, xv_stub_drb, xv_stub_cul };
+static void *const XS_STUB_NEW[XS_NSITES - XS_NLKP] = { xd_stub_drw, xa_stub_ab0, xa_stub_ab1, xa_stub_ab2, xw_stub_wld, xd_stub_dr2, xd_stub_dr3, xt_stub_t84, xc_stub_cmp, xj_stub_jgr, xg_thunk, xk_stub, xui_name, xui_child, xui_parent, xui_parent_again, xtdb_stub, xq_stub_qn1, xq_stub_qn2, xq_stub_qn3, xq_stub_qn4, xr_stub_rn1, xr_stub_rn2, xm_stub_bce, xv_stub_txs, xv_stub_mh1, xv_stub_mh2, xv_stub_mh3, xv_stub_mh4, xv_stub_drb, xv_stub_cul, xcw_stub_cw1, xcw_stub_cw2, xarc_stub };
 static void *stub_of(int i) { return i < XS_NBASE ? XS_STUB_BASE[i] : i < XS_NLKP ? (void *)xl_thunk : XS_STUB_NEW[i - XS_NLKP]; }
 static int is_lkp(int i) { return i >= XS_NBASE && i < XS_NLKP; }
 static int is_tdb(int i) { const char *n = XS_SITES[i].name; return n[0] == 'T' && n[1] == 'D' && n[2] == 'B' && !n[3]; }   /* tdb4: QN1-QN4 come after TDB */
@@ -188,10 +190,13 @@ int xm_entry_bad(unsigned p) {   /* called from _xm_stub_bce with all registers 
     return 1;
 }
 /* 0.9-hotfix hf1/hf2: the per-item render resources; k = 2 DR2 (0x18db6ba), 3 DR3 (0x18da52f), 4 T84 (0x84c2b3), 5 DRW, 6 CMP (0x794a57, hf2c) */
-static volatile LONG g_dr2, g_dr3, g_t84, g_drw, g_cmp, g_jgr;
+static volatile LONG g_dr2, g_dr3, g_t84, g_drw, g_cmp, g_jgr, g_cw1, g_cw2, g_arc;
 void xd_baditem(int k) {
     volatile LONG *c = (k == 3) ? &g_dr3 : (k == 4) ? &g_t84 : (k == 5) ? &g_drw : (k == 6) ? &g_cmp : &g_dr2;
     const char *nm = (k == 3) ? "DR3 18da52f" : (k == 4) ? "T84 84c2b3" : (k == 5) ? "DRW 18db58c" : (k == 6) ? "CMP 794a57" : "DR2 18db6ba";
+    if (k == 10) { LONG m = InterlockedIncrement(&g_arc); if (m <= 5 || m == 100 || m == 10000) xlog("UI encyclopaedia guard ARC (E+13df532): null character/faction on AgentRecruitCardCallback, CA::String destroyed and skipped (%ld so far)", m); return; }
+    if (k == 9) { LONG m = InterlockedIncrement(&g_cw2); if (m <= 5 || m == 100 || m == 10000) xlog("civil-war spawn guard CW2 (E+731edb): null faction civil_war_setup (+0x288), horde spawn skipped (%ld so far)", m); return; }
+    if (k == 8) { LONG m = InterlockedIncrement(&g_cw1); if (m <= 5 || m == 100 || m == 10000) xlog("civil-war spawn guard CW1 (E+955c7a): null faction civil_war_setup (+0x288), settlement spawn skipped (%ld so far)", m); return; }
     if (k == 7) { LONG m = InterlockedIncrement(&g_jgr); if (m <= 5 || m == 100 || m == 10000) xlog("join-garrison guard: JGR a179c0 planner recursion past 64 KB of stack, plan dropped (AI picks another move), %ld so far", m); return; }
     if (k == 6) { LONG m = InterlockedIncrement((LONG *)c); if (m <= 5 || m == 100 || m == 10000) xlog("compare guard: CMP 794a57 null argument -> not equal, %ld so far", m); return; }
     LONG n = InterlockedIncrement((LONG *)c);
@@ -403,6 +408,9 @@ static int patch(HMODULE m) {
     xk_ret_update = (unsigned)(base + 0xb21afau);   /* XKD: return addresses of the town-building calls of the display-set lookup */
     xk_ret_s1 = (unsigned)(base + 0xb295e7u); xk_ret_s2 = (unsigned)(base + 0xb2962fu); xk_ret_s3 = (unsigned)(base + 0xb29688u);
     xj_rec = (unsigned)(base + 0xa19644u);        /* JGR: return address of the planner's recursive call at 0xa1963f */
+    xcw1_exit = (unsigned)(base + 0x956674u);     /* CW1: settlement civil-war spawner null-skip exit */
+    xcw2_exit = (unsigned)(base + 0x7327e9u);     /* CW2: horde civil-war spawner null-skip exit */
+    xarc_exit = (unsigned)(base + 0x13df59au);    /* ARC: AgentRecruitCardCallback epilogue after CA::String dtor */
     xui_dtor = (unsigned)(base + XUI_DTOR_RVA);
     for (int i = 0; i < XS_NUI_TABLES; i++) xui_vtables[i] = (unsigned)(base + XS_UI_TABLES[i][0]);
     xjr_leave = (jr_leave_fn)(base + XJR_LEAVE_RVA);
@@ -454,7 +462,7 @@ static int patch(HMODULE m) {
     }
     if (clamp) xlog("lookup clamp: %d MapImage calls of region_lookup_index -> -1 for index >= 255", XS_NLKP - XS_NBASE);
     xlog("UI click guard and garrison link repair: on");
-    xlog("all sites matched, patched (pathfinder bitmap index wraps modulo 0x102000; battle locations remapped; CAI handle lookup bounded; 0.8.1 draw guard, A2 default-record rebuild, load log; join-garrison recursion guard; siege city by region; campaign town look by region; category entry guard; reload guards TXS/MH/DRB/CUL; %s%s)",
+    xlog("all sites matched, patched (pathfinder bitmap index wraps modulo 0x102000; battle locations remapped; CAI handle lookup bounded; 0.8.1 draw guard, A2 default-record rebuild, load log; join-garrison recursion guard; siege city by region; campaign town look by region; category entry guard; reload guards TXS/MH/DRB/CUL; civil-war guards CW1/CW2; agent recruit card guard ARC; %s%s)",
          tdb_on ? "tile lookup O(1) cache (tdb2 self-check)" : "tile lookup cache OFF (XIYU_TDB_CACHE=0)",
          clamp ? "; UI map slots clamped" : "");
     thaw_others(); g_hold = 0; xlog_flush();
@@ -515,7 +523,7 @@ __declspec(dllexport) int __cdecl luaopen_auh_tick(void *L) {
     if (n > 1) { xlog("rel109 auh_tick: Lua call #%ld (frontend loaded again); map patch %s", n, g_result == 0 ? "is in" : "is NOT in"); return 0; }
     HMODULE pinned = NULL;
     int pin_ok = GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCWSTR)(void *)luaopen_auh_tick, &pinned);
-    xlog("rel109 auh_tick (1.0-cg-tdb7c sites, v3.2 wheel) loaded by Lua on thread %lu from %s; pinned %s", GetCurrentThreadId(), mea, pin_ok ? "yes" : "NO");
+    xlog("rel109 auh_tick (1.0-cg-tdb7d sites, v3.2 wheel) loaded by Lua on thread %lu from %s; pinned %s", GetCurrentThreadId(), mea, pin_ok ? "yes" : "NO");
     { wchar_t root[MAX_PATH]; char roota[MAX_PATH * 3]; DWORD k = GetModuleFileNameW(NULL, root, MAX_PATH);
       if (k) { WideCharToMultiByte(CP_UTF8, 0, root, -1, roota, sizeof roota, NULL, NULL); xlog("rel109: game exe %s", roota); } }
     { HMODULE w = GetModuleHandleW(L"winmm.dll"); wchar_t wp[MAX_PATH]; char wpa[MAX_PATH * 3];

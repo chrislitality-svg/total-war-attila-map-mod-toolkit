@@ -6,8 +6,8 @@
 
 <p align="center">
   <b>Build a Total War mod the way you build software.</b><br>
-  A handbook, reusable code and a full case study: reproducible builds, offline gates, isolated scripts,<br>
-  everything measured against vanilla. Learned while adding East Asia to Total War: ATTILA.
+  A handbook, reusable CLI &amp; libraries, next-gen architecture specs, and a full live case study:<br>
+  reproducible builds, offline gates, isolated scripts, and everything measured against vanilla.
 </p>
 
 <p align="center">
@@ -29,13 +29,22 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-NC%20Share--Alike-4c1"></a>
 </p>
 
+<p align="center">
+  <b>Play <i>All Under Heaven (天下大同)</i>:</b>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3854234806">Steam Workshop (Windows, tick-to-play)</a> ·
+  <a href="https://github.com/chrislitality-svg/all-under-heaven-release/releases">macOS Release</a> ·
+  <a href="https://www.huyicun.cloud/theword/">Roadmap</a> ·
+  <a href="https://discord.gg/A76Hmd9Fz">Discord</a>
+</p>
+
 ---
 
 ## What this is
 
 Small Total War mods are made by hand: open a pack, change some rows, launch the game, look. Large mods
-outgrow that. Once you have a new map, scripted mechanics, hundreds of units, text in several languages and
-several people (or AI agents) working at once, the same three things keep going wrong:
+outgrow that. Once you have a wider campaign map, scripted mechanics, binary UI layouts, hundreds of units,
+text in several languages and several contributors (or parallel AI agents) working at once, the same three
+things keep going wrong:
 
 - **Nobody can say what is in the build.** A pack was edited in place. The edit that fixed one thing broke
   another, and nobody knows which edit it was.
@@ -43,45 +52,45 @@ several people (or AI agents) working at once, the same three things keep going 
   players find the problems.
 - **Fixes do not stick.** The same pitfall comes back every few weeks, found by someone else.
 
-This repository is how we got out of that while building
-*[All Under Heaven (天下大同)](#the-case-study-all-under-heaven)*, a free ATTILA mod that adds East Asia
-in 395 AD. It has four layers:
+This repository is how we got out of that while building and shipping
+*[All Under Heaven (天下大同)](#the-case-study-all-under-heaven)*, a free ATTILA overhaul adding East &amp;
+Central Asia in 395 AD on Windows Steam Workshop and macOS. It has four layers:
 
 | Layer | What you get | For whom |
 |---|---|---|
-| **[Handbook](docs/handbook/README.md)** | Eleven chapters, ~200 pitfalls across the 6-phase mod lifecycle. Each entry gives symptom, cause, fix, verify and scope. | Anyone making a Total War mod |
-| **[`twkit/`](twkit/README.md)** | Reusable CLI & Python/Lua library: PFH4/PFH5 packs, source/anachronism audit, Lua save-state (>64 KB), isolated Lua bundler & linter, DB step gate, shipset collision check, `SHA256SUMS` pins, and PowerShell 5.1 release gate. | Modders with scripts, data & installers |
-| **[Templates](templates/README.md) & [Skill](skills/total-war-mod-engineering/SKILL.md)** | Drop-in specs, work-order briefs, delivery reports, release checklists, and AI agent workflow skill. | Teams & AI-assisted workflows |
-| **Campaign-map pipeline** | Compilers for every campaign-map binary, a deterministic terrain pipeline and nine map detectors calibrated on vanilla. | Map makers |
+| **[Handbook](docs/handbook/README.md) &amp; [Next-Gen Architecture](docs/NEXT_GEN_ARCHITECTURE.md)** | Eleven chapters (~220 battle-tested pitfalls across the 6-phase lifecycle: symptom, cause, fix, verify, scope) plus next-gen architecture specs (single-city provinces + virtualized governance, macro-zone `ΔZ`, `< 3 ms` Turn Bus, Warscape siege matrix). | Anyone making or architecting a Total War mod |
+| **[`twkit/`](twkit/README.md) (`v0.4.0`)** | Reusable CLI &amp; Python/Lua library: PFH4/PFH5 packs, binary UI layout parser/serializer/cloner/linter (`twkit uic`), Steam Workshop VDF builder, monotonic hash-lock preflight &amp; 4-way readback verifier (`twkit workshop`), source/anachronism audit, Lua save-state (`> 64 KB`), isolated Lua bundler &amp; linter (`char_class_pattern`), DB step gate, shipset collision check, `SHA256SUMS` pins, and PS 5.1 release gate. | Modders with scripts, UI, data &amp; Workshop releases |
+| **[Templates](templates/README.md) &amp; [Skill](skills/total-war-mod-engineering/SKILL.md)** | Drop-in specs, work-order briefs, delivery reports, release checklists, the [Single-Writer Map-Reduce Swarm 4-Baton Spec](templates/08-swarm-baton-spec.md), and portable AI Agent Skill. | Teams &amp; AI-assisted workflows |
+| **Campaign-map &amp; engine pipeline** | Compilers for every campaign-map binary, a deterministic terrain pipeline, nine vanilla-calibrated map detectors (`mapcheck`), and the reproducible Windows tick-to-play in-memory engine patch + lossless ESF worker ([`tools/auh_tick/`](tools/auh_tick), `1.0.5E B14g`, 58 patch sites). | Map makers &amp; engine toolsmiths |
 
 > **No game files are included, and none ever will be.** Every tool reads *your own* installation.
-> Packs, extracted assets and built outputs are blocked by `.gitignore`, a CI test and a secret scan.
+> Packs, extracted assets, `.dll`/`.esf` binaries and built outputs are blocked by `.gitignore`, a CI test and a secret scan.
 
 ## The lifecycle
 
-A large mod runs as a 6-phase engineering pipeline: feasibility and historical verification first, four decoupled production lanes in the middle, single-owner packaging, and fail-fast layered testing at the end.
+A large mod runs as a 6-phase engineering pipeline: feasibility and historical verification first, four decoupled production lanes in the middle, single-writer packaging, and fail-fast layered testing + Workshop readback verification at the end.
 
 ```mermaid
 flowchart LR
     P1[1. Feasibility<br/><i>ch.00 · pack</i>] --> P2[2. Sources &amp; Audit<br/><i>ch.05 · source-gate</i>]
     P2 --> P3[3. Blueprint<br/><i>factions · balance · map</i>]
     P3 --> P4[4. Parallel Lanes<br/><i>Map · 2D/UI · 3D · Data/Lua</i>]
-    P4 --> P5[5. Audit &amp; Package<br/><i>step/pack/pins/ps-gate</i>]
-    P5 --> P6[6. L0–L6 Test &amp; Release<br/><i>ch.07 · ch.08</i>]
+    P4 --> P5[5. Audit &amp; Package<br/><i>step/uic/pins/workshop</i>]
+    P5 --> P6[6. L0–L6 Test &amp; Release<br/><i>ch.07 · ch.08 · readback</i>]
     P6 -. lessons become gates .-> P1
 ```
 
 | Phase | Gate before the next phase | Tool &amp; template here |
 |---|---|---|
-| 1. Feasibility | Hard limits probed; retail formats round-trip byte-identically; vanilla baselines measured | [`twkit.pack`](twkit/pack.py), [`01-feasibility-study.md`](templates/01-feasibility-study.md) |
+| 1. Feasibility | Hard limits probed; retail formats (PFH4, ESF, UIC `Version077..097`) round-trip byte-identically; vanilla baselines measured | [`twkit.pack`](twkit/pack.py), [`twkit.ui`](twkit/ui/README.md), [`01-feasibility-study.md`](templates/01-feasibility-study.md) |
 | 2. Sources &amp; Audit | Every row cites a source; zero anachronisms or posthumous names; unsure items marked `to_verify` | [`twkit.design.source_gate`](twkit/design/source_gate.py), [`02-historical-audit.md`](templates/02-historical-audit.md) |
-| 3. Blueprint | Factions, unit stats, mechanics, art checklists &amp; map graphs carry vanilla comparators | [`03-design-spec.md`](templates/03-design-spec.md), [`04-work-order-brief.md`](templates/04-work-order-brief.md) |
-| 4A–C. Map, 2D &amp; 3D | Logic agrees across files (`mapcheck` vs vanilla west); 1× icons &amp; 3D kits checked beside vanilla | [`tools/mapcheck/`](tools/mapcheck), [`pytools/`](pytools), [`ref/esf_v2.py`](ref/esf_v2.py) |
-| 4D. Data, Lua &amp; Loc | Tagged DB fragments, lint clean, isolated `loadstring+pcall` modules, `svchunk`, `.cuf` glyphs | [`twkit.lua`](twkit/lua/README.md), [`twkit.db.step_gate`](twkit/db/step_gate.py) |
-| 5. Integration &amp; Package | Single integrator; pinned `SHA256SUMS`; no duplicate paths; PowerShell 5.1/Batch installer clean | [`twkit.release`](twkit/release/README.md), [`tools/pack_type_gate.py`](tools/pack_type_gate.py) |
-| 6. L0–L6 Test &amp; Release | L0–L3 offline green, L4–L5 quiet game shots beside vanilla, L6 review, clean-machine install | [`tests/`](tests), [`tools/watchdog/`](tools/watchdog), [`07-release-checklist.md`](templates/07-release-checklist.md) |
+| 3. Blueprint | Factions, unit stats, mechanics, art checklists &amp; map graphs carry vanilla comparators; Swarm batons scoped | [`03-design-spec.md`](templates/03-design-spec.md), [`04-work-order-brief.md`](templates/04-work-order-brief.md), [`08-swarm-baton-spec.md`](templates/08-swarm-baton-spec.md) |
+| 4A–C. Map, 2D/UI &amp; 3D | Logic agrees across files (`mapcheck` vs vanilla west); binary UIC layouts pass `twkit uic lint`; 1× icons &amp; 3D kits checked beside vanilla | [`tools/mapcheck/`](tools/mapcheck), [`twkit.ui.uic`](twkit/ui/uic.py), [`pytools/`](pytools), [`ref/esf_v2.py`](ref/esf_v2.py) |
+| 4D. Data, Lua &amp; Loc | Tagged DB fragments, lint clean (incl. `char_class_pattern`), isolated `loadstring+pcall` modules, `svchunk`, `.cuf` glyphs | [`twkit.lua`](twkit/lua/README.md), [`twkit.db.step_gate`](twkit/db/step_gate.py) |
+| 5. Integration &amp; Package | Single-writer integrator; monotonic `SHA256SUMS` &amp; DLL hash lock; quote-safe VDF; PS 5.1/Batch installer clean | [`twkit.release`](twkit/release/README.md), [`tools/pack_type_gate.py`](tools/pack_type_gate.py) |
+| 6. L0–L6 Test &amp; Release | L0–L3 offline green, L4–L5 quiet game shots + 32-bit `< 3,100 MB` reload soak, L6 review, 4-way Workshop `verify-readback` | [`tests/`](tests), [`tools/watchdog/`](tools/watchdog), [`07-release-checklist.md`](templates/07-release-checklist.md) |
 
-The seven principles behind all of it are in [chapter 01](docs/handbook/01-lifecycle.md).
+The seven principles behind all of it are in [chapter 01](docs/handbook/01-lifecycle.md), and the macro-scale campaign architecture patterns are in [docs/NEXT_GEN_ARCHITECTURE.md](docs/NEXT_GEN_ARCHITECTURE.md).
 
 ## Five problems every large mod hits
 
@@ -116,55 +125,57 @@ python -m twkit.lua.bundle mechanics.json -o campaign/mymod_mechanics.lua
 # BUNDLE_DONE 3f9a1c2e campaign/mymod_mechanics.lua (48210 bytes)
 ```
 
-### 3. Engine calls that "succeed" and do nothing
+### 3. Engine calls and binary UI edits that fail silently
 
-`pcall` returning true proves nothing: the engine may have ignored the call, or the method may not exist in
-this title. [`twkit/lua/lint.py`](twkit/lua/lint.py) catches the static part offline. It flags calls that
-are missing in the target build, listeners without a protected call, the same listener registered twice,
-saved keys that grow per character or per turn, and string patterns the game's Lua build mishandles.
-[Chapter 03](docs/handbook/03-campaign-scripting.md) covers the runtime part: read every call back in a
-probe.
+`pcall` returning true proves nothing: the engine may have ignored the call, or ATTILA's embedded Lua may
+have diverged on character-class patterns (`%w`, `%d`, `[...]`). Binary UI layouts (`ui/...`) fail just as
+quietly when a cloned node leaves a duplicate `uid`, a dangling `image_use` ID, or a 9-slice square cap
+stretched across a wide panel. [`twkit/lua/lint.py`](twkit/lua/lint.py) and [`twkit/ui/uic.py`](twkit/ui/uic.py)
+catch these defects statically offline before the game launches; [chapter 03](docs/handbook/03-campaign-scripting.md)
+and [chapter 09](docs/handbook/09-units-ui-art.md) cover the runtime probes and visual standards.
 
-### 4. Build steps that quietly break each other
+### 4. Build steps and Workshop uploads that quietly regress baselines
 
-When two steps edit the same table, the load order decides which edit wins. A row that points at a faction
-key nobody defined can crash the game while it builds the campaign, long after the step that added the row.
-[`twkit/db/step_gate.py`](twkit/db/step_gate.py) checks every step as "pack in, pack out". The step may not
-remove or change anything that was already there, every new file must carry the step's tag, every
-referenced key must exist, and every new character must have a glyph in the font.
+When two steps edit the same table—or a hotfix stages against an older folder—previous fixes silently
+vanish. [`twkit/db/step_gate.py`](twkit/db/step_gate.py) enforces additive "pack in, pack out" contracts per
+step, while [`twkit/release/workshop.py`](twkit/release/workshop.py) blocks stray files, verifies monotonic
+baseline hashes (`--base-sums` / `--lock-hash`), generates quote-safe 4-field SteamCMD VDFs, and checks 4
+live Steam surfaces after `workshop_build_item` completes.
 
 ```bash
-python -m twkit.db.step_gate base.pack out.pack --tag zz_mymod_int_factions \
-    --key-prefix mymod_fact_ --ref-pack "<game>/data/data.pack"
+twkit step-gate base.pack out.pack --tag zz_mymod_int_factions --key-prefix mymod_fact_ --ref-pack "<game>/data/data.pack"
+twkit workshop preflight dist/Tick_item --sums dist/SHA256SUMS --base-sums prev/SHA256SUMS --lock-hash auh_tick.dll=f58694b86ef397d3
+twkit workshop verify-readback --before before.json --after after.json --local-bytes 1534298112 --changenote note.txt --changelog-html cl.html --anon-html anon.html
 ```
 
-### 5. A map that looks right and plays wrong, or the reverse
+### 5. A map that looks right and plays wrong, or overflows 32-bit memory
 
-A campaign map is a set of logic files (regions, heights, passability, pathfinding) under an art layer. When
-the two disagree you get mountains you can walk through, flat ground you cannot, and AI armies stuck at a
-river. The map pipeline below keeps both layers in step. It checks the new map against the vanilla part of
-the same map, which is left untouched, with nine detectors.
+A campaign map is a set of logic files (regions, heights, passability, pathfinding) under an art layer, all
+loaded inside a 32-bit Windows process (`< 3,100 MB` safe virtual-memory ceiling). When art and logic
+disagree you get walkable cliffs, stuck AI armies, or reload crashes from `terrain.tile_list` string-index
+reordering and `lf_sea_height_map.dds` mipmap leaks. The map pipeline below keeps both layers in step and
+checks the new map against the untouched vanilla half with nine detectors.
 
 ## The case study: All Under Heaven
 
-*All Under Heaven (天下大同)* is a free mod for **Total War: ATTILA**. It adds East Asia to the campaign map,
-from the Tarim Basin to Japan, with new provinces, rivers, mountain ranges, roads, passes and the Great Wall.
-One developer built it in about 40 days, working with several AI coding assistants
-(Claude, Codex, Antigravity, GLM). Most of the handbook was learned on it. The map pipeline below is its
-largest single piece of code.
+*All Under Heaven (天下大同)* is a free overhaul mod for **Total War: ATTILA**, adding East &amp; Central Asia
+in 395 AD from the Tarim Basin and Transoxiana to the Korean Peninsula and Japan—with new provinces, rivers,
+mountain ranges, passes, the Great Wall, dynamic ESF capital &amp; dynastic mechanics, and a 141-track
+historical soundtrack.
 
-> **Want to play the mod itself?** Download the macOS Beta release from
-> [all-under-heaven-release](https://github.com/chrislitality-svg/all-under-heaven-release/releases),
-> or follow the development log at [huyicun.cloud/theword](https://www.huyicun.cloud/theword/).
+> **Play the live mod:**
+> - **Steam Workshop (Windows, tick-to-play `1.0.5E B14g`)**: [Main Mod (`3854234806`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3854234806) · [Soundtrack (`3857589706`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3857589706) · [English Pack (`3857095570`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3857095570) · [2× Unit Size (`3858940794`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3858940794)
+> - **macOS Release**: [all-under-heaven-release](https://github.com/chrislitality-svg/all-under-heaven-release/releases)
+> - **Roadmap &amp; Community**: [huyicun.cloud/theword](https://www.huyicun.cloud/theword/) · [Discord](https://discord.gg/A76Hmd9Fz)
 
 | Part | What it does | Where |
 |---|---|---|
-| **Format compilers** | Read, write and regenerate the campaign-map binaries: `map.hex`, `map_data.esf`, `pathfinding.ppd`, `hlp_data.esf`, `borders.pbd`, `trade_routes.ptd`, lookup TGAs, `dynamic_resources.esf`. Byte-exact round trips against retail files. | [`pytools/`](pytools), [`s0/tools/maphex.py`](s0/tools/maphex.py), [`ref/esf_v2.py`](ref/esf_v2.py) |
-| **Pack tools** | PFH4 `.pack` reader/writer, pack-type gate, RPFM server bridge. | [`tools/pack.py`](tools/pack.py), [`tools/rpfm_mcp.py`](tools/rpfm_mcp.py) |
-| **Terrain pipeline v2** | Heights → derived layers → water → roads and rivers → forest, ground, snow and sea → one logic regeneration. Every step is deterministic: a pack goes in and a pack comes out. | [`out/codex_tasks/terrain_v2/`](out/codex_tasks/terrain_v2) |
-| **mapcheck** | Nine detectors (D1–D9) for map defects. Each one is calibrated on the untouched vanilla half of the same map. | [`tools/mapcheck/`](tools/mapcheck) |
-| **Coast and lake helpers** | Shorelines, curved lake tiles, alpha lakes, pack finishing. | [`tools/map11lib/`](tools/map11lib) |
-| **Engine patch (Windows)** | `auh_tick.dll`: in-memory patch for the wider map, loaded by the mod's own frontend Lua from the Steam Workshop folder (tick to play, from All Under Heaven 1.0.5E B12). Reproducible build. The older `winmm.dll` launcher-patch source is kept for history. | [`tools/auh_tick/`](tools/auh_tick), [`tools/winmm_proxy/`](tools/winmm_proxy) |
+| **Format compilers** | Read, write and regenerate campaign-map binaries: `map.hex`, `map_data.esf`, `pathfinding.ppd`, `hlp_data.esf`, `borders.pbd`, `trade_routes.ptd`, lookup TGAs, `dynamic_resources.esf`. Byte-exact round trips against retail files. | [`pytools/`](pytools), [`s0/tools/maphex.py`](s0/tools/maphex.py), [`ref/esf_v2.py`](ref/esf_v2.py) |
+| **Pack &amp; UI tools** | PFH4/PFH5 `.pack` reader/writer, binary UIC layout parser/cloner/linter, pack-type gate, RPFM server bridge. | [`twkit/ui/`](twkit/ui), [`tools/pack.py`](tools/pack.py), [`tools/rpfm_mcp.py`](tools/rpfm_mcp.py) |
+| **Terrain pipeline v2** | Heights → derived layers → water → roads and rivers → forest, ground, snow and sea → one logic regeneration. Deterministic pack-in, pack-out steps. | [`out/codex_tasks/terrain_v2/`](out/codex_tasks/terrain_v2) |
+| **mapcheck** | Nine detectors (D1–D9) for map defects, each calibrated to score zero on the untouched vanilla half of the same map. | [`tools/mapcheck/`](tools/mapcheck) |
+| **Coast and lake helpers** | Shorelines, curved lake tiles, alpha lakes (capped at `<= 26×22` layer-7 chunks), zero-leak sea mipmaps, pack finishing. | [`tools/map11lib/`](tools/map11lib) |
+| **Engine patch &amp; ESF worker (Windows)** | `auh_tick.dll` (`1.0.5E B14g` / `1.0-cg-tdb7d`, **58 patch sites / 44 check sites**): tick-to-play in-memory wider-map patch loaded via frontend Lua, null-pointer crash guards (`CW1`/`CW2`/`ARC`), and `auh_esf_run` lossless Win32 ESF capital-move &amp; royal-surname worker. Bit-for-bit reproducible (`f58694b8...`). | [`tools/auh_tick/`](tools/auh_tick), [`tools/winmm_proxy/`](tools/winmm_proxy) |
 
 <p align="center"><img src="docs/diagrams/pipeline.svg" alt="Pipeline overview: inputs, logic layer, terrain v2 slots, gates, release path" width="100%"></p>
 
@@ -191,7 +202,8 @@ heights_derive_step.py BASE.pack HEIGHTS.npy OUT.pack
 ```
 
 Every step lists the members it may change. A gate (`G1 MEMBERS`) proves that nothing else moved.
-Inputs are pinned with `SHA256SUMS_*` manifests. When a bug appears, you can **bisect it**: any step
+Inputs are pinned with `SHA256SUMS_*` manifests. String tables such as `terrain.tile_list` are strictly
+`append-only` so existing palette indices never shift. When a bug appears, you can **bisect it**: any step
 can be switched off, and the output is then byte-identical to the run without it.
 
 #### 3. Valleys first, mountains between
@@ -250,27 +262,47 @@ logic hex, with ports in hex directions.
 `MAPCHECK_VS_BASE NOT_WORSE` or `WORSE`. These numbers only filter. The final judge is a person
 looking at the game at the player's camera, next to vanilla.
 
-#### 7. How the AI helpers worked
+#### 7. Single-Writer Map-Reduce Swarm workflow
 
 <p align="center"><img src="docs/images/collab.jpg" alt="A master cartographer directing mechanical scribes at a map table" width="80%"></p>
+
+Multi-agent modding fails whenever two workers mutate binary `.pack`, `.esf`, or `.dds` files concurrently.
+Our workflow separates **Parallel Read-Only Map** discovery from a **Single-Writer 4-Baton Reduce** pipeline
+(formalized in [`templates/08-swarm-baton-spec.md`](templates/08-swarm-baton-spec.md) and
+[chapter 10](docs/handbook/10-working-with-ai-agents.md)):
 
 ```mermaid
 sequenceDiagram
     participant H as Developer
-    participant C as Claude (director, reviewer)
-    participant W as Codex / Antigravity / GLM (workers)
-    participant G as Gates
-    H->>C: goal + taste ("look like vanilla, play well")
-    C->>W: brief: inputs (sha-pinned), allowed members, gates, done-criteria
-    W->>W: build step in its own task folder
-    W->>G: run self-gates, write REPORT + SHA256SUMS
-    G-->>C: PASS / FAIL lines
-    C->>C: rerun gates, read the diff, look at frames
-    C->>H: integrate, or send back with the exact failing line
+    participant P as Planner & Auditor
+    participant S as Parallel Read-Only Swarm
+    participant W as Single-Writer Integrator (Batons 1–4)
+    H->>P: goal + aesthetic bar ("look like vanilla, zero crashes")
+    P->>S: parallel read-only audits (vanilla baselines, coords, sources, UI/DB diffs)
+    S-->>P: structured JSON/CSV tables + pinned SHA-256 baselines
+    P->>W: 4-Baton spec: allowed members, 32-bit budgets, rollback red lines
+    W->>W: Baton 1 (terrain/logic) -> Baton 2 (props/flora) -> Baton 3 (lock) -> Baton 4 (soak)
+    W-->>P: mapcheck + twkit gates + REPORT + monotonic SHA256SUMS
+    P->>H: audit diff & in-game frames; ship or revert cleanly
 ```
 
-The folder names under `out/codex_tasks/` are those work orders. We kept the names because the pinned
-manifests and imports point at them.
+The legacy folder path `out/codex_tasks/` comes from early work orders and is kept verbatim because pinned
+manifests and Python imports reference it.
+
+## Open source, humility &amp; Submods welcome
+
+> *"Arrogance is the original sin of creation. No single team holds all the answers, and we listen humbly to
+> every piece of feedback and criticism. Rather than building behind closed doors, we want the Total War:
+> ATTILA modding community to flourish—letting a hundred flowers bloom so every player can play the mods
+> they truly love."*
+
+- **Tools &amp; hard-won lessons belong in the open**: Every reusable parser, linter, Workshop release gate,
+  and engine crash post-mortem we build is documented and open-sourced here so future modders do not have
+  to lose weeks rediscovering the same 32-bit Warscape traps.
+- **Submods need zero prior permission**: Anyone is warmly welcome to build Submods, balance overhauls,
+  translations, unit packs, or historical expansions on top of *All Under Heaven*—no prior approval needed;
+  simply credit the base mod. Clean extension rules (prefixed DB fragments, Turn Bus listeners, and binary
+  override safety) are documented in [docs/NEXT_GEN_ARCHITECTURE.md](docs/NEXT_GEN_ARCHITECTURE.md).
 
 ## Quick start
 
@@ -279,8 +311,8 @@ git clone https://github.com/chrislitality-svg/total-war-attila-map-mod-toolkit.
 cd total-war-attila-map-mod-toolkit
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-pip install --no-deps -e .               # installs the `twkit` CLI
-pytest                                   # synthetic fixtures only, no game needed
+pip install --no-deps -e .               # installs the `twkit` CLI (v0.4.0)
+pytest                                   # 386 tests on synthetic fixtures, no game needed
 luajit tests/lua/test_savestate.lua      # the Lua save-state suite (any Lua 5.1 works)
 ```
 
@@ -291,10 +323,15 @@ twkit pack info "<path to>/data.pack"
 twkit source-gate design/ --required-cols id,name,source --id-col id --ban-list design/ban.txt
 twkit lua-lint path/to/campaign/scripts
 twkit lua-bundle mechanics.json -o campaign/mymod_mechanics.lua
+twkit uic tree path/to/mod.pack --member "ui/campaign ui/settlement_panel" --depth 3
+twkit uic lint path/to/mod.pack --fail-on warning
 twkit step-gate before.pack after.pack --tag zz_mymod_int_units
 twkit pack-check dist/ --require-type movie
 twkit pins create dist/ -o dist/SHA256SUMS --base-dir dist && twkit pins verify dist/SHA256SUMS --strict-extra dist
 twkit ps-gate dist/installers/
+twkit workshop preflight dist/Tick_item --sums dist/SHA256SUMS --base-sums prev/SHA256SUMS
+twkit workshop vdf --appid 325610 --item-id 3854234806 --content-dir dist/Tick_item --changenote-file note.txt -o item.vdf
+twkit workshop verify-readback --before before.json --after after.json --local-bytes 1534298112 --changenote note.txt
 ```
 
 Run the map gate on a campaign-map pack you built:
@@ -313,48 +350,53 @@ is not in the default Steam location.
 
 | Piece | Portability |
 |---|---|
-| Handbook principles (chapters 00, 01, 05–10) & `templates/` | Any game mod |
+| Handbook principles (ch. 00, 01, 05–10), `docs/NEXT_GEN_ARCHITECTURE.md` &amp; `templates/` | Any game mod |
 | `twkit pack`, `twkit pack-check`, `twkit step-gate` | Any unencrypted PFH4/PFH5 pack (ATTILA `.cuf` layout for `--font`) |
+| `twkit uic` (`tree`, `roundtrip`, `lint`) | Warscape binary UI layout files (`Version077..097`; ATTILA &amp; Rome II era) |
+| `twkit workshop` (`vdf`, `preflight`, `verify-readback`) | Any Steam Workshop mod uploaded via SteamCMD |
 | `twkit source-gate`, `twkit pins`, `twkit ps-gate` | Any mod (CSV/TSV/`.loc`/text audits, `SHA256SUMS`, Windows PS 5.1/Batch installers) |
 | `twkit lua-bundle` | Any title with campaign Lua (`loadstring` + `pcall` are plain Lua 5.1) |
-| `twkit lua-lint` | Any title. The `missing_api` list is for ATTILA, so set your own per title |
+| `twkit lua-lint` | Any title (`missing_api` &amp; `char_class_pattern` tuned on ATTILA; configurable per title) |
 | `twkit/lua/savestate` | Titles whose campaign manager keeps `cm.saved_values` in one string. Run the test against your title first |
-| Campaign-map compilers and terrain pipeline | ATTILA. Other titles use related but different map formats |
+| Campaign-map compilers, terrain pipeline &amp; `tools/auh_tick/` | ATTILA (`auh_tick.dll` targets 32-bit Windows Steam `Attila.exe` `v1.6.0 build 9772.1675986`) |
 
 ## Repository layout
 
 ```text
-docs/handbook/    the Total War mod engineering handbook (11 chapters, ch.00–10)
-twkit/            installable CLI & library: pack, design/source_gate, lua/, db/step_gate, release/
-templates/        drop-in specs, briefs, delivery reports & release checklists for Phases 1–6
+docs/handbook/    the Total War mod engineering handbook (11 chapters, ~220 pitfalls)
+docs/             ARCHITECTURE.md, DESIGN_PRINCIPLES.md, NEXT_GEN_ARCHITECTURE.md, diagrams, i18n
+twkit/            installable CLI & library (v0.4.0): pack, ui/uic, design/, lua/, db/, release/workshop
+templates/        drop-in specs, briefs, reports, checklists & 08-swarm-baton-spec.md
 skills/           portable Agent Skill (total-war-mod-engineering)
 AGENTS.md         guardrails & verification commands for AI coding assistants
-tools/            pack I/O, mapcheck gates, map11lib coast helpers, RPFM bridge, watchdog/
+tools/auh_tick/   1.0.5E B14g reproducible Windows tick-to-play engine patch (58 sites) + ESF worker
+tools/            pack I/O, mapcheck gates (D1–D9), map11lib coast helpers, RPFM bridge, watchdog/
 pytools/          T1–T4 format compilers, hexbuild, HLP, dynamic resources, build_mod orchestrator
 s0/tools/         map.hex reader/writer
 ref/              ESF reader (CA's LEB128 variant and node tree)
-out/codex_tasks/  terrain v2 steps and their libraries (one folder per work order; names are load-bearing)
+out/codex_tasks/  terrain v2 steps and their libraries (legacy work-order paths; names are load-bearing)
 out/build/        shared libraries the steps import (tiles, normals, trees, markers, geo)
-tests/            pytest suites on synthetic fixtures, and tests/lua/ for LuaJIT
-docs/             architecture, design principles, diagrams, translations
+tests/            386 pytest tests on synthetic fixtures + tests/lua/ for LuaJIT
 ```
 
 <p align="center"><img src="docs/diagrams/grids.svg" alt="The four coordinate grids of one campaign map" width="100%"></p>
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md) · [CHANGELOG.md](CHANGELOG.md)
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/NEXT_GEN_ARCHITECTURE.md](docs/NEXT_GEN_ARCHITECTURE.md) · [docs/DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md) · [CHANGELOG.md](CHANGELOG.md)
 
 ## Limits — please read
 
-- **`twkit/` is the clean part.** It is small, documented and tested. The map pipeline is research code,
-  built under time pressure by humans and AI working together. Its comments are partly in Chinese, and many
-  modules carry round suffixes (`_r4`, `_d10`). The latest round is the one the manifests pin.
-- **Map constants belong to our map.** The map is 2040×880 hexes and the east starts at hex column 940. The
-  methods are general, but the numbers are not.
-- **Verified on ATTILA.** Development ran on the Feral macOS build (where the first public beta of *All Under Heaven* currently ships); the Windows packaging gates (`twkit ps-gate`) are prepared for the upcoming Windows release. Every
-  handbook entry states its scope. Treat "probably the same in other titles" as a hypothesis to test.
+- **`twkit/` and `tools/auh_tick/` are the clean, standalone parts.** `twkit` is documented and covered by
+  386 synthetic unit tests; `tools/auh_tick/` builds bit-for-bit identically with `i686-w64-mingw32-gcc`.
+  The Python map pipeline (`out/codex_tasks/`) is research code built under time pressure; its comments are
+  partly in Chinese, and modules carry round suffixes (`_r4`, `_d10`) pinned by manifests.
+- **Map constants belong to our map.** The map is `2040×880` hexes and custom East &amp; Central Asia starts
+  at hex column `940`. The methods are general, but the numbers are not.
+- **Verified on ATTILA (Windows &amp; macOS).** *All Under Heaven* runs live on both the 32-bit Windows
+  Steam build (Workshop tick-to-play `1.0.5E B14g`) and the Feral macOS build. Every handbook entry states
+  its exact scope; treat "probably the same in other titles" as a hypothesis to test.
 - The terrain pipeline cannot run end to end without game-derived inputs, and we cannot ship those.
-- The mod's own mechanics, tables and text are not here. `twkit` holds the general-purpose parts, rewritten
-  so they work in any mod.
+- The mod's own historical DB tables, art and narrative text are not here. `twkit` holds the general-purpose
+  engineering tools, written to work in any mod.
 
 ## Contributing
 
@@ -366,7 +408,9 @@ a map step stays deterministic and comes with its gate output, and no game data.
 
 - [CampaignMapToolkit / CAIME](https://github.com/TW-Campaign-Map-Modding-Team/CampaignMapToolkit), whose
   exporters our T2–T4 tools port to Python. See [NOTICE](NOTICE).
-- [RPFM](https://github.com/Frodo45127/rpfm), used for pack and database work and to cross-check HLP layouts.
+- [RPFM](https://github.com/Frodo45127/rpfm) (MIT), used for pack and database work and to cross-check HLP layouts.
+- [etwng](https://github.com/taw/etwng) (MIT, Tomasz Wegrzanowski; UI format research by taw, alpaca, and Cpecific),
+  whose `ui2xml`/`xml2ui` specifications informed `twkit/ui/uic.py`. See [NOTICE](NOTICE).
 - Creative Assembly and Feral Interactive for Total War: ATTILA. This is an unofficial fan project and
   is not affiliated with or endorsed by them.
 

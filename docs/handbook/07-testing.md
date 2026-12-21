@@ -385,3 +385,17 @@ Subtract vanilla's own faults. Audit the pack set you ship, not a developer fold
 **How to verify.** Every build report records the highest gate reached; no L4/L5 game slot is queued without L0–L3 PASS lines.
 
 **Applies to.** Any medium-to-large Total War mod.
+
+### Never stop at "Turn 1 loads": inject extreme boundary states and `--selftest` negatives
+
+**Symptom.** Changes touching faction survival, occupation options, public-order rebellions, or map terrain passed a fresh Turn-1 campaign check and 10 calm early turns, then crashed at Turn 41 or Turn 110 when a settlement finally hit `-100` public order or a coastal port battle pulled naval reinforcements.
+
+**Root cause.** Happy-path early turns rarely exercise extreme engine branches (rebellion/civil-war spawners, last-settlement subjugation options, bridge/ford deployment, combined land-sea port reinforcements, or 32-bit multi-reload memory fragmentation). Likewise, offline gates without negative fault-injection self-tests can silently rot into no-ops.
+
+**Fix.** Pair two mandatory habits before promoting any mechanics, DB, DLL, or map release:
+1. **Gate negative self-tests (`--selftest`)**: Every stage or release gate must mutate an in-memory copy of a passing state (e.g., corrupting 1 control hex, dropping 1 portal direction, injecting a cross-pack duplicate faction key, or feeding an over-bright UI texture) and assert that every negative control fails.
+2. **In-game extreme boundary injection**: Never accept "Turn 1 loads" for lifecycle or map changes. Use a mid/late-game high-pressure save or a test probe to force `-100` public order across new regions/islands and complete a full AI end-turn round, trigger 3D deployment at new river fords and coastal port cities with naval reinforcements, and run a same-process multi-campaign reload loop (`campaign A -> main menu -> campaign B -> 3 reloads`, verifying 32-bit VM `< 3,100 MB` and `0` errors in `patch.log`).
+
+**How to verify.** `gate.py --selftest` prints `FAIL (expected)` on every injected fault and `PASS` on the candidate; the boundary stress log records `-100` public-order end-turn completion, ford/port battle deployment, and `< 3,100 MB` peak VM.
+
+**Applies to.** All Total War overhaul mods.

@@ -331,15 +331,32 @@ Two rules for the item definition file apply to every Workshop upload. First upl
 
 ---
 
+### Tick-to-play memory patching, quote-free 4-field VDFs, and 4-way Workshop readback
+
+**Symptom.** External `.bat` launcher patches confused Workshop subscribers and left stale proxy DLLs when unsubscribed. During SteamCMD updates, an ASCII double quote `"` inside a bilingual changenote truncated the VDF, extra fields risked resetting visibility or overwriting hand-formatted BBCode descriptions, and players who launched the game minutes after an upload still ran the previous build without realizing Steam had not pulled the new `hcontent_file` yet.
+
+**Root cause.** Steam's launcher adds a ticked Workshop folder via `add_working_directory` in `used_mods.txt`; SteamCMD's VDF parser splits unescaped ASCII `"`; and a `Committing update...Success.` line in `steamcmd` alone does not prove CDN propagation, changelog integrity, or public visibility outside Steam's automated content check.
+
+**Fix.**
+1. **Tick-to-play loader (`tools/auh_tick/`)**: Ship `auh_tick.dll` at the Workshop item root and load it via `package.loadlib` from the mod's own frontend Lua (`fe_script_header.lua`) only when ticked in the launcher. Patch `Empire.Retail.dll` atomically in memory with threads suspended (58 patch sites / 44 check sites), write nothing to the game folder, display the exact build tag (e.g. `AUH 1.0.5E B14g`) on the main menu, and log the patch version to `%LOCALAPPDATA%\<mod>\patch.log` so bug reports immediately reveal whether a player is still on an un-updated Workshop cache.
+2. **Strict 4-field quote-free VDF & preflight (`twkit workshop vdf` / `preflight`)**: Emit strictly `appid`, `publishedfileid`, `contentfolder`, and `changenote` on updates (zero ASCII `"`, zero `.DS_Store`/`.bat`/`.ps1`/`.md`/`.sha256.txt` inside `contentfolder`, and `--lock-hash` guarding the latest DLL).
+3. **4-way online readback (`twkit workshop verify-readback`)**: Capture `GetPublishedFileDetails` JSON before and after upload, fetch the live changelog HTML and anonymous Workshop page, and assert: `hcontent_file` changed, `file_size == local_bytes`, `time_updated` advanced, `visibility == 0 && banned == 0`, title/description/preview unchanged, newest changelog equals `changenote` verbatim, and the anonymous page renders publicly without `"automated content check"`.
+
+**How to verify.** `twkit workshop preflight`, `twkit workshop vdf`, and `twkit workshop verify-readback` all print `PASS`, and the main menu shows the new version string.
+
+**Applies to.** Steam Workshop releases on Total War: ATTILA (VDF and 4-way readback apply to all Steam Workshop mods).
+
+---
+
 ## A release checklist
 
-1. Manifest pinned, all hashes verified, no placeholder markers.
-2. Public build: log targets nil, test hooks removed, scan clean on the final archive.
-3. Marker grep passes for every fix that must ship.
-4. Pack type, load order and path-overlap gates pass.
-5. Installer scenarios pass in a fake folder, then on a real machine.
-6. Script gates pass for the player's default shell.
-7. Known limits written. Only verified claims in public text.
-8. Licences, credits and NOTICE checked. No vanilla files in the repository.
-9. Draft release reviewed. Uploaded digest equals local hash.
-10. Test-environment files restored and old holds removed from the queue.
+1. Manifest pinned, all hashes verified, monotonic `--lock-hash` checked, no placeholder markers.
+2. Public build: log targets nil, test hooks removed, scan clean on the final archive and Workshop folder.
+3. Marker grep passes for every fix that must ship; main-menu version label updated.
+4. Pack type, load order, cross-pack same-key, and path-overlap gates (`twkit pack-check`) pass.
+5. Installer scenarios pass in a fake folder (or Workshop `preflight` + 4-field quote-free `vdf` pass), then on a real machine.
+6. Script gates (`twkit ps-gate`, `twkit lua-lint --fail-on warning`, `twkit uic lint`) pass.
+7. Extreme boundary stress tests (`-100` public order end-turn, ford/port deployment, `< 3,100 MB` reload loop) pass.
+8. Known limits written. Only verified claims in public text.
+9. Licences, credits and NOTICE checked. No vanilla files or binaries in the source repository.
+10. 4-way online readback (`twkit workshop verify-readback`) verified; test-environment files restored.

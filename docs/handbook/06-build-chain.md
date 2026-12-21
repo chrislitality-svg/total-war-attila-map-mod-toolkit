@@ -422,3 +422,17 @@ echo $$ > .content_lock/pid
 **How to verify.** Run the spawn-cluster gate against the final assembled map pack (`--x-pack`) after every map rebuild.
 
 **Applies to.** Any mod whose scripts spawn armies, props, or triggers at fixed coordinates.
+
+### Monotonic baseline & engine-patch locks across parallel branches
+
+**Symptom.** A multi-day campaign-map overhaul branched from live baseline `B14e`. While it ran, urgent hotfixes `B14f` (UI/camera) and `B14g` (58-site DLL fixing a late-game crash) shipped to Steam Workshop. Reassembling the final candidate from the overhaul's original `B14e` base would have silently reverted the live DLL and UI packs back to buggy versions.
+
+**Root cause.** Long-running asset/map branches cloned their non-target files from the baseline that was live when the branch started rather than the baseline that is live at final assembly, and no gate enforced monotonic DLL evolution.
+
+**Fix.** Treat live baselines and engine-patch DLLs as **strictly monotonic**:
+1. Never overwrite a read-only candidate baseline directory in place; clone a new versioned directory (`cp -c` on APFS) for every hotfix and update the main-menu version label.
+2. During final assembly of any long-running branch, clone untouched files from the **latest** live baseline and run `twkit workshop preflight --base-sums <latest.sha256> --allow-changed <target.pack> --lock-hash auh_tick.dll=<latest_sha8>` so any accidental DLL or pack downgrade fails the build immediately.
+
+**How to verify.** Deliberately feed an older DLL hash to `twkit workshop preflight --lock-hash`; the gate fails before packaging or Workshop staging.
+
+**Applies to.** Any mod running parallel hotfix and overhaul lanes.

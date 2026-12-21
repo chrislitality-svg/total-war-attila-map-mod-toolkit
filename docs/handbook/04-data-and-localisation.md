@@ -302,3 +302,31 @@ Everything was verified on Total War: ATTILA, mostly on the macOS port, with Win
 **How to verify.** Search by key and by stripped text. The line counts match.
 
 **Applies to.** ATTILA's Chinese text. Other titles and languages: look at one vanilla line first.
+
+---
+
+## 17. Never empty core vanilla junction tables without verifying C++ null checks
+
+**Symptom.** A campaign ran cleanly for 40 to 110 turns, passed every offline foreign-key gate, and then crashed instantaneously during the AI end-turn sequence (`access violation read 0x00000004 at Empire.Retail.dll + 0x955c80` / `0x731edb`) the first time an eastern or oasis settlement's public order hit `-100`.
+
+**Root cause.** To disable vanilla civil wars for 53 custom factions, an earlier step deleted their rows from `faction_civil_war_setups_tables`. Offline foreign-key gates saw zero dangling references, and calm early turns never entered the civil-war branch. Once public order collapsed, vanilla C++ spawners read `[faction_record + 0x288]` assuming every playable/AI faction owns a non-null setup record, dereferencing `NULL + 0x4`.
+
+**Fix.** **Never truncate or blank out vanilla entity-linked setup tables** (civil wars, occupation options, diplomatic presets, event junctions, AI force templates) merely to suppress a vanilla mechanic. Before removing rows from any vanilla table, disassemble `Empire.Retail.dll` to verify every C++ reader checks for `NULL`. If the engine assumes non-null, keep valid placeholder rows and suppress the mechanic via numeric thresholds, or ship a matching C++ null-pointer guard (`CW1`/`CW2` in [`tools/auh_tick/`](../../tools/auh_tick/README.md)) in the same build.
+
+**How to verify.** Inject `-100` public order across custom factions in game and complete a full AI end-turn round with zero crashes and zero `patch.log` faults.
+
+**Applies to.** All Total War titles (C++ engine table assumptions).
+
+---
+
+## 18. Custom trade resources showing value `1`, cross-pack DB same-key overrides, movie pack names, and ESF `FLOAT_ZERO` routes
+
+**Symptom.** Four data/format surprises discovered post-launch: (1) four custom eastern trade goods (celadon, pearls, silver, fine horses) displayed `Resource Value: 1` in trade tooltips despite having `250`–`500` in `resources_tables.trade_value`; (2) custom-battle faction lists lost factions when two `zz_*` packs defined the same `factions_tables` primary key under different fragment filenames; (3) custom `.ca_vp8` intro movies inside a Workshop folder failed to override `data\movies.pack` when packed as `auh_films.pack`; and (4) an ESF capital-move tool rejected live player saves whose sea trade routes stored zero cost or active `COMMERCE_RAIDS`.
+
+**Root cause.** (1) `resources_tables.trade_value` is a dead legacy column in ATTILA — real prices and tooltips come from `commodities_tables` (defaulting to `1`), and `resources_tables.unit` must match `commodity_unit_names_tables` (`kilnful`, not `crates`); (2) `pack-check` catches duplicate file paths, whereas duplicate primary keys across distinct DB fragment paths still trigger load-order roulette; (3) under `add_working_directory` (Steam Workshop), top-level movie overrides only win over `data\movies.pack` when the PFH4 type-4 pack filename contains `"movies"`; (4) CAAB serializes `0.0f` route cost as tag `29` (`FLOAT_ZERO`, zero payload bytes), and `COMMERCE_RAIDS` entries reference raiding army IDs rather than path indices.
+
+**Fix.** Add a permanent gate requiring every tradeable resource to appear in `commodities_tables` with a valid `commodity_unit_names_tables` key (and widen the 12-icon finance bar if total commodities exceed 12); run a cross-pack same-key gate across all shipped `zz_*` packs; name custom movie packs `zz_<mod>_movies.pack`; and preserve `FLOAT_ZERO` tags and `COMMERCE_RAIDS` records verbatim when rerouting ESF trade graphs (`tools/auh_tick/esf_core.c`).
+
+**How to verify.** Trade panel tooltip shows exact configured prices (`14`–`18`), cross-pack same-key gate reports `0` unapproved duplicates, intro video plays from a Workshop subscription, and capital relocation succeeds on mid-campaign saves with raided sea trade routes.
+
+**Applies to.** Verified on ATTILA.

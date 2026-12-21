@@ -10,18 +10,23 @@
 
 ```bash
 cd tools/auh_tick
-./build.sh            # or: CC=/path/to/i686-w64-mingw32-gcc ./build.sh
+./build.sh            # or: CC=i686-w64-mingw32-gcc ./build.sh
 ```
 
-Expected output for **All Under Heaven 1.0.5E B12** (Steam Workshop item 3854234806, file `auh_tick.dll` at the item root):
+Expected output for **All Under Heaven 1.0.5E B14g** (`1.0-cg-tdb7d`, 58 patch sites / 44 check sites; Steam Workshop item `3854234806`, shipped identically as `auh_tick.dll` and `auh_tick_mech118.dll` at the item root):
 
+```text
+f58694b86ef397d3d470f98e32c3544dd16fadaa0603f7eed877a7943c7f416a  auh_tick.dll
 ```
-9c9f303fcbe8bc974505623305909e1c9b7e8a165bca064ac3d8b3930ad4407f  auh_tick.dll
-```
 
-Verified on 2026-12-16: a clean checkout of this folder rebuilt to exactly that hash. The link uses `--no-insert-timestamp`, so the result depends only on the sources and the toolchain; a different GCC or binutils version may produce a different (functionally equivalent) file.
+Verified on 2026-12-21: a clean build of this folder produces that exact SHA-256 digest. The link uses `--no-insert-timestamp`, so the result depends only on the sources and the toolchain; a different GCC or binutils version may produce a different (functionally equivalent) binary.
 
-The DLL imports only `KERNEL32.dll` and `USER32.dll` and exports three functions: `luaopen_auh_tick` (the Lua entry), `AuhMigrateW` and `AuhRelaunchW` (helpers started through `rundll32`).
+The DLL imports only `KERNEL32.dll` and `USER32.dll` and exports four functions (`exports.def`): `luaopen_auh_tick` (the frontend Lua entry), `auh_esf_run` (worker-thread save-game ESF capital-move and royal-surname patcher), `AuhMigrateW`, and `AuhRelaunchW` (helpers started through `rundll32`).
+
+## Release history
+
+- **1.0.5E B14g** (`2026-12-21`, `1.0-cg-tdb7d`, 58 patch sites / 44 check sites): `f58694b86ef397d3d470f98e32c3544dd16fadaa0603f7eed877a7943c7f416a` — adds `CW1`/`CW2` settlement and horde civil-war null-pointer crash guards (`0x955c7a` / `0x731edb`), `ARC` agent-recruit encyclopedia null-pointer guard, and `auh_esf_run` lossless ESF capital relocation (`FLOAT_ZERO` + `COMMERCE_RAIDS` trade-route rerouting) and royal-surname fixes.
+- **1.0.5E B12** (`2026-12-16`, 55 patch sites / 41 check sites): `9c9f303fcbe8bc974505623305909e1c9b7e8a165bca064ac3d8b3930ad4407f` — initial Workshop tick-to-play release.
 
 ## Generated files
 

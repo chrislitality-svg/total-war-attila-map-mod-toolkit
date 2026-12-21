@@ -122,6 +122,11 @@ CASES = [
     ("find 3 args", 'local a = string.find(s, ":", pos)\n', "find_plain", False),
     ("find method 2 args", 'local a = s:find(":", pos)\n', "find_plain", False),
     ("other table find", "local a = t.find(a, b, c, d)\n", "find_plain", False),
+    ("char class match %w", 'local k = s:match("(%w+)")\n', "char_class_pattern", True),
+    ("char class gmatch bracket", 'for k in string.gmatch(s, "[a-z_]+") do end\n', "char_class_pattern", True),
+    ("char class gsub %d", 'local r = string.gsub(s, "%d+", "0")\n', "char_class_pattern", True),
+    ("literal delimiter find", 'local i = string.find(s, ":", pos)\n', "char_class_pattern", False),
+    ("escaped percent and bracket", 'local r = s:gsub("%%%[tag%]", "x")\n', "char_class_pattern", False),
     ("loadstring body", "local f = loadstring([==[\ncm:get_faction(x):name()\n]==])\n", "nil_call", True),
     ("plain long string not lexed", "local s = [==[\ncm:get_faction(x):name()\n]==]\n", "nil_call", False),
 ]

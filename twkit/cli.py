@@ -11,17 +11,20 @@ from twkit.db import step_gate
 from twkit.design import source_gate
 from twkit.lua import bundle, lint
 from twkit.pack import main as pack_main
-from twkit.release import pack_check, pins, ps51_gate
+from twkit.release import pack_check, pins, ps51_gate, workshop
+from twkit.ui import uic
 
 COMMANDS: dict[str, tuple[str, Callable[[Sequence[str] | None], int]]] = {
     "pack": ("Phase 1/5: inspect or diff PFH4/PFH5 packs", pack_main),
     "source-gate": ("Phase 2/3: audit design tables, .loc and drafts for citations & banned terms", source_gate.main),
-    "lua-lint": ("Phase 4: static checks for Total War campaign Lua (Lua 5.1)", lint.main),
-    "lua-bundle": ("Phase 4: bundle campaign Lua modules in isolated loadstring+pcall wrappers", bundle.main),
-    "step-gate": ("Phase 4/5: gate additive DB/loc integration steps (pack in, pack out)", step_gate.main),
+    "uic": ("Phase 4B: inspect, round-trip test, and lint binary Total War UI layouts (Version077..097)", uic.main),
+    "lua-lint": ("Phase 4D: static checks for Total War campaign Lua (Lua 5.1)", lint.main),
+    "lua-bundle": ("Phase 4D: bundle campaign Lua modules in isolated loadstring+pcall wrappers", bundle.main),
+    "step-gate": ("Phase 4D/5: gate additive DB/loc integration steps (pack in, pack out)", step_gate.main),
     "pack-check": ("Phase 5: verify pack coherence, pack type, and one-path-one-pack shipsets", pack_check.main),
     "pins": ("Phase 5/6: create and verify SHA256SUMS manifests (with --strict-extra)", pins.main),
     "ps-gate": ("Phase 5/6: check PowerShell 5.1 and Batch installer compatibility", ps51_gate.main),
+    "workshop": ("Phase 6: Steam Workshop 4-field VDF, monotonic preflight & 4-way readback gate", workshop.main),
 }
 
 

@@ -52,6 +52,11 @@ find_plain [error]
     results while scanning an 82 KB string, and the campaign crashed about 30 seconds later. Use the two- or
     three-argument form: a character with no pattern magic (such as ``":"``) needs no plain flag, and magic
     characters can be escaped with ``%``.
+char_class_pattern [warning]
+    Lua character-class escapes (``%w``, ``%d``, ``%a``, ``%s``, ...) or bracketed character sets (``[...]``)
+    passed to ``string.find`` / ``match`` / ``gmatch`` / ``gsub``. ATTILA's embedded Lua diverges from standard
+    Lua 5.1/LuaJIT on character classes, returning ``nil`` or wrong matches in-game while passing offline mocks;
+    scan serialized payloads byte-by-byte with ``string.byte`` / ``string.sub`` instead.
 
 What this cannot see
 --------------------
@@ -90,12 +95,17 @@ RULES: dict[str, str] = {
     "nil_call": "warning",
     "listener_no_pcall": "warning",
     "duplicate_listener": "warning",
+    "char_class_pattern": "warning",
     "unbounded_saved_key": "error",
     "saved_concat_growth": "error",
     "missing_api": "error",
     "long_string": "error",
     "find_plain": "error",
 }
+
+_PATTERN_FUNCS = frozenset({"find", "match", "gmatch", "gsub"})
+_ESCAPED_MAGIC = re.compile(r"%[%[\]]")
+_CHAR_CLASS_RE = re.compile(r"%[aAcCdDgGlLpPsSuUwWxX]|\[[^\]]+\]")
 
 KEYWORDS = frozenset(
     "and break do else elseif end false for function goto if in local nil not or repeat return then true until"
@@ -911,6 +921,8 @@ def _token_rules(tokens: list[Token], lines: Sequence[str], path: str, sink: _Si
                     sink.add(path, t.line, "nil_call", source_snip(lines, t.line))
         if t.val == "find" and call and i >= 1:
             _find_plain_rule(tokens, i, lines, path, sink)
+        if t.val in _PATTERN_FUNCS and call and i >= 1:
+            _char_class_pattern_rule(tokens, i, lines, path, sink)
         if t.val in cfg.listener_funcs and call:
             _listener_rule(tokens, i, lines, path, sink, guards)
         if (
@@ -940,6 +952,35 @@ def _find_plain_rule(tokens: list[Token], i: int, lines: Sequence[str], path: st
     if len(args) >= explicit_min:
         line = tokens[i].line
         sink.add(path, line, "find_plain", source_snip(lines, line))
+
+
+def _char_class_pattern_rule(tokens: list[Token], i: int, lines: Sequence[str], path: str, sink: _Sink) -> None:
+    """Flag character-class patterns (``%w``, ``%d``, ``[...]``) in ``string.find/match/gmatch/gsub``."""
+    sep = tokens[i - 1].val
+    if sep == ".":
+        if i < 2 or tokens[i - 2].val != "string":
+            return
+        pat_idx, plain_idx = 1, 3
+    elif sep == ":":
+        pat_idx, plain_idx = 0, 2
+    else:
+        return
+    args = split_args(tokens, i + 1)
+    if len(args) <= pat_idx:
+        return
+    if (
+        tokens[i].val == "find"
+        and len(args) > plain_idx
+        and len(args[plain_idx]) == 1
+        and args[plain_idx][0].val == "true"
+    ):
+        return
+    pat_arg = args[pat_idx]
+    if len(pat_arg) == 1 and pat_arg[0].kind == "string":
+        cleaned = _ESCAPED_MAGIC.sub("", pat_arg[0].content)
+        if _CHAR_CLASS_RE.search(cleaned):
+            line = tokens[i].line
+            sink.add(path, line, "char_class_pattern", source_snip(lines, line))
 
 
 def _listener_rule(

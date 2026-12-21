@@ -265,6 +265,17 @@ One developer built this mod in about 40 days by running several AI coding agent
 **How to verify:** Every worker brief and delivery note requires copying pinned inputs into the consumer's local input folder.
 **Applies to:** multi-session builds on one machine.
 
+### Single-writer Map-Reduce Swarm for multi-gigabyte binary packs
+**Symptom:** Running 4 parallel AI sub-agents directly against a `1.65 GB` campaign-map `.pack` exhausted 24 GB RAM and free disk space within minutes and risked concurrent binary overwrites on `terrain.tile_list`, `pathfinding.ppd`, and `startpos.esf`.
+**Root cause:** Large binary containers cannot be safely unpacked or mutated in parallel by multiple workers on one machine.
+**Fix:** Enforce a **Single-Writer Map-Reduce Baton architecture** ([`templates/08-swarm-baton-spec.md`](../../templates/08-swarm-baton-spec.md)):
+1. **Map (Orchestrator)**: Extract a compact read-only snapshot (`work/s<N>_snapshot/`, `< 150 MB` of `.npz`/`.json`/`.csv` grids plus `protected_cells.json`) once at the start of the baton.
+2. **Parallel Swarm (3–4 read-only Sub-Agents)**: Each sub-agent reads the snapshot only and writes pure data deltas (`.json`/`.csv`/`.npz`), modular step code, and top-down comparison PNGs in its isolated `work/swarm/<id>/` folder — never unpacking or writing `.pack` files.
+3. **Reduce (Orchestrator single writer)**: Verify zero mask overlap, compose the new `.pack` once via APFS `cp -c` clones, prove `--dual-build` SHA-256 determinism, pass `gate_s<N>.py --selftest` (with injected negative faults), and rotate older checkpoints so at most 2 `.pack` files exist on disk.
+Pair a read-only architectural planner/auditor (verifying claims against retail packs, enforcing crash-prevention red lines, and inspecting real game screenshots/logs) with the Swarm executor, and never run broad `pkill`/`killall` while sibling lanes are active.
+**How to verify:** `df` free disk never drops below the floor, workspace `.pack` count stays `<= 2`, and `--dual-build` SHA-256 hashes match byte-for-byte at every baton handoff.
+**Applies to:** any multi-agent workflow touching large binary packs or map assets.
+
 ## Drop-in templates and skill
 
-Reusable starter files for adopting this workflow live in [`templates/`](../../templates/README.md) (`01-feasibility-study.md` through `07-release-checklist.md`), [`AGENTS.md`](../../AGENTS.md), and the portable Agent Skill [`skills/total-war-mod-engineering/SKILL.md`](../../skills/total-war-mod-engineering/SKILL.md).
+Reusable starter files for adopting this workflow live in [`templates/`](../../templates/README.md) (`01-feasibility-study.md` through `08-swarm-baton-spec.md`), [`AGENTS.md`](../../AGENTS.md), and the portable Agent Skill [`skills/total-war-mod-engineering/SKILL.md`](../../skills/total-war-mod-engineering/SKILL.md).

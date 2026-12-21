@@ -297,12 +297,37 @@ On ATTILA (macOS port, 4-turn test) `has_technology` existed and returned boolea
 
 ---
 
-## 16. Performance
+## 16. Performance and the 32-bit Turn Bus
 
-We did no systematic profiling, so this is short.
-
-- Do heavy scans once per round, not every tick. Our manpower drain scanned all armies once per round.
-- Per-turn work scales with factions times regions. In a 500-region world, cache lists in locals and keep per-region work to regions that matter.
+- Do heavy scans once per round, not every tick. When a mod grows past a dozen mechanics across 100+ factions and 350–450 regions, replace per-mechanic `FactionTurnStart` world walks with a **lightweight Turn Bus**: at most 3 scheduler entry points take one pure-value `WORLD_CACHE` snapshot per round (`< 3.0 ms` budget) and shard non-urgent AI evaluations across `turn % 4`.
 - One test sat 13 minutes on one faction's AI turn. Find which faction before blaming your script. In our case map data errors were more common than Lua cost.
 
 **Applies to.** All titles.
+
+---
+
+## 17. Embedded Lua character-class patterns diverge from standard Lua 5.1
+
+**Symptom.** A serializer or ID parser using `s:match("([%w_]+)")`, `%d+`, or `%a` passed 100% of offline Lua 5.1 / LuaJIT unit tests, then silently returned `nil` in the running game and skipped entire regional or empire-overextension updates.
+
+**Root cause.** ATTILA's embedded Lua runtime diverges from standard Lua 5.1 on character-class escapes (`%w`, `%d`, `%a`, `%s`, ...) and bracketed character sets (`[...]`).
+
+**Fix.** Parse serialized strings and IDs byte-by-byte using `string.byte` and `string.sub` (or literal single-character delimiters such as `":"` or `"|"` with 2/3-argument `string.find`). Enforce this statically with `twkit lua-lint --fail-on warning` (`char_class_pattern`).
+
+**How to verify.** `twkit lua-lint` reports zero `char_class_pattern` findings, and an in-game probe round-trips the parser on turn 1.
+
+**Applies to.** Verified on ATTILA (Windows and macOS).
+
+---
+
+## 18. `UIComponent` in `require` modules, `CreateComponent` children, and frontend timers
+
+**Symptom.** Three UI-scripting traps: (1) calling `UIComponent(ptr)` inside a `require`-loaded helper module threw `attempt to call global 'UIComponent' (a nil value)`; (2) `parent:CreateComponent(id, template_path)` created the root bar but omitted its sibling/child buttons; (3) a frontend `tm:repeat_callback` at `< 300 ms` froze main-menu scripts, while a frontend `RegisterTopMost` timer left alive across battle launch crashed custom naval battles in UI draw recursion (`0x228`).
+
+**Root cause.** `require` modules do not inherit the UI host globals injected into top-level UI script environments; `CreateComponent` instantiates only the first child subtree of certain multi-node templates; and rapid frontend polling starves or outlives the frontend UI tree during battle transition.
+
+**Fix.** Capture `UIComponent` from `_G` in the entry script and pass it explicitly into helper modules; read back every child component after `CreateComponent` and build/clone sub-buttons explicitly when absent; keep frontend `repeat_callback` intervals `>= 300 ms`, never re-sort a dropdown list while the engine is still populating it, and cancel all frontend timers and `RegisterTopMost` hooks as soon as the player clicks Start/Ready.
+
+**How to verify.** In-game child-count readback after `CreateComponent`, smooth custom-battle faction dropdown opening, and 10 consecutive custom land/naval battle launches without `0x228` recursion crashes.
+
+**Applies to.** Verified on ATTILA.

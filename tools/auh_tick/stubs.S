@@ -11,6 +11,7 @@
 	.globl _xg_thunk, _xg_subf
 	.globl _xk_stub
 	.globl _xtdb_stub, _xtdb_call_orig
+	.globl _xcw_stub_cw1, _xcw_stub_cw2, _xarc_stub, _xcw1_exit, _xcw2_exit, _xarc_exit
 	.globl _xs_stub_set, _xs_stub_t1, _xs_stub_t2, _xs_stub_t3, _xs_stub_hlp, _xs_back, _xb_thunk, _xb_uv, _xl_thunk, _xl_rli, _xc_thunk, _xc_fetch
 
 _xs_stub_set:                       /* replaces: add ebx,[esp+0x18] ; cmp ebx,0x102010   (back: the original jae) */
@@ -659,6 +660,72 @@ _xv_stub_cul:                       /* replaces, in the cull loop of 0x18d3370: 
 	popad
 1:	jmp dword ptr [_xs_back + 216]       /* -> 0x18d3458 */
 
+/* 1.0-hotfix (12-21, CW1): settlement civil-war/rebellion spawner 0x955c10 reads [faction_record+0x288]
+ * (faction_civil_war_setups pointer) at 0x955c7a and dereferences [eax+4] at 0x955c80 without checking NULL
+ * (it checks [eax+0x288] only later at 0x955cb5). If NULL/invalid, jump to the function's own null-skip exit 0x956674.
+ * Replaced (9 bytes): mov eax,[eax+0x288] ; mov esi,[eax+4] (back 0x955c83). */
+_xcw_stub_cw1:
+	cmp eax, 0x10000
+	jb 1f
+	mov eax, dword ptr [eax + 0x288]
+	cmp eax, 0x10000
+	jb 1f
+	mov esi, dword ptr [eax + 4]
+	jmp dword ptr [_xs_back + 220]       /* -> 0x955c83 */
+1:	pushad
+	pushfd
+	push 8
+	call _xd_baditem
+	add esp, 4
+	popfd
+	popad
+	jmp dword ptr [_xcw1_exit]           /* -> 0x956674: pop esi; pop ebp; pop edi; pop ebx; add esp, 0x1a4; ret 8 */
+
+/* 1.0-hotfix (12-21, CW2): twin horde/force civil-war spawner 0x731e80 has the exact same missing NULL check
+ * at 0x731edb..0x731ee4. Jump to its own null-skip exit 0x7327e9. Replaced (9 bytes): mov eax,[eax+0x288] ; mov edi,[eax+4]. */
+_xcw_stub_cw2:
+	cmp eax, 0x10000
+	jb 1f
+	mov eax, dword ptr [eax + 0x288]
+	cmp eax, 0x10000
+	jb 1f
+	mov edi, dword ptr [eax + 4]
+	jmp dword ptr [_xs_back + 224]       /* -> 0x731ee4 */
+1:	pushad
+	pushfd
+	push 9
+	call _xd_baditem
+	add esp, 4
+	popfd
+	popad
+	jmp dword ptr [_xcw2_exit]           /* -> 0x7327e9: pop edi; pop ebp; pop esi; pop ebx; add esp, 0x1c8; ret 4 */
+
+/* 1.0-hotfix (12-21, ARC): AgentRecruitCardCallback encyclopaedia right-click handler 0x13df500 reads
+ * ecx=[edi+0x40]; add ecx,0x1c8; call 0x716ee0 at 0x13df532 without null-checking [edi+0x40] (or the linked faction).
+ * When null/invalid, destroy the stack-allocated CA::String("/character/%S/%S") at [esp+8] via _xui_dtor (0xe06f0)
+ * and jump to the function's epilogue 0x13df59a (pop edi; pop esi; add esp,0x18; ret 4). Replaced (9 bytes, back 0x13df53b). */
+_xarc_stub:
+	mov ecx, dword ptr [edi + 0x40]
+	cmp ecx, 0x10000
+	jb 1f
+	add ecx, 0x1c8
+	mov eax, dword ptr [ecx + 4]
+	cmp eax, 0x10000
+	jb 1f
+	cmp dword ptr [eax], 0x10000
+	jb 1f
+	jmp dword ptr [_xs_back + 228]       /* -> 0x13df53b: call 0x716ee0 */
+1:	pushad
+	pushfd
+	push 10
+	call _xd_baditem
+	add esp, 4
+	popfd
+	popad
+	lea ecx, [esp + 8]
+	call dword ptr [_xui_dtor]           /* CA::String::~String() at RVA 0xe06f0 (thiscall, 0 stack args) */
+	jmp dword ptr [_xarc_exit]           /* -> 0x13df59a: pop edi; pop esi; add esp, 0x18; ret 4 */
+
 	.data
 	.balign 4
 _xd_skip:
@@ -691,5 +758,11 @@ _xr_exit2:
 	.long 0
 _xr_call2:
 	.long 0
+_xcw1_exit:
+	.long 0
+_xcw2_exit:
+	.long 0
+_xarc_exit:
+	.long 0
 _xs_back:
-	.fill 55, 4, 0
+	.fill 58, 4, 0
